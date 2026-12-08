@@ -1,0 +1,17 @@
+{
+  "name": "bili-notes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows video-to-notes workspace for Bilibili and YouTube",
+  "scripts": {
+    "start": "node server.cjs --open",
+    "test": "node --test tests.cjs lifecycle.test.cjs youtube.test.cjs regenerate.test.cjs bilingual.test.cjs emphasis.test.cjs diagrams.test.cjs security.test.cjs",
+    "check:privacy": "node scripts/check-privacy.cjs"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "3.1.4",
+    "docx": "9.6.1",
+    "katex": "0.16.22",
+    "playwright-core": "1.58.2"
+  }
+}
