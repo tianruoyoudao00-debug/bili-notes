@@ -1,17 +1,30 @@
 {
   "name": "bili-notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Windows video-to-notes workspace for Bilibili and YouTube",
   "scripts": {
     "start": "node server.cjs --open",
-    "test": "node --test tests.cjs lifecycle.test.cjs youtube.test.cjs regenerate.test.cjs bilingual.test.cjs emphasis.test.cjs diagrams.test.cjs security.test.cjs",
-    "check:privacy": "node scripts/check-privacy.cjs"
+    "test": "node --test tests.cjs lifecycle.test.cjs youtube.test.cjs regenerate.test.cjs bilingual.test.cjs emphasis.test.cjs diagrams.test.cjs security.test.cjs desktop.test.cjs",
+    "check:privacy": "node scripts/check-privacy.cjs",
+    "desktop:prepare": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-desktop.ps1",
+    "desktop:build": "electron-builder --win nsis --x64 --publish never",
+    "desktop:unpacked": "electron-builder --win --x64 --dir --publish never"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.4",
     "docx": "9.6.1",
     "katex": "0.16.22",
     "playwright-core": "1.58.2"
-  }
+  },
+  "devDependencies": {
+    "@openai/codex": "0.149.1",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "main": "desktop.cjs",
+  "author": {
+    "name": "BiliNotes"
+  },
+  "productName": "BiliNotes"
 }

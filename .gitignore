@@ -23,3 +23,5 @@ hosts.yml
 *.zip
 *.exe
 *.dll
+
+dist/

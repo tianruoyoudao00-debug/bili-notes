@@ -5,17 +5,18 @@ const C=require('./core.cjs');
 const {redactSecrets}=require('./security.cjs');
 const {createWindowManager}=require('./window.cjs');
 const {chromium}=require('playwright-core');
-const PORT=49653,HOST='127.0.0.1',BASE=`http://${HOST}:${PORT}`;
+const PORT=Number(process.env.BILINOTES_PORT)||49653,HOST='127.0.0.1',BASE=`http://${HOST}:${PORT}`;
 const jobs=new Map(); let apiKey=process.env.DEEPSEEK_API_KEY||'';let watchTimer,wasBili=false;
 const configPath=path.join(C.DATA,'settings.json');
 let config={provider:'codex',language:'zh',depth:'standard',frames:true,timestamps:true,font:'serif',fontSize:10.5,spacing:'compact',accent:'#285b94',transcriber:'auto',keepVideo:false,diagrams:true,watch:false};
 try{const saved=JSON.parse(fs.readFileSync(configPath,'utf8'));for(const key of Object.keys(config))if(Object.hasOwn(saved,key))config[key]=saved[key];}catch{}
 function save(){fs.writeFileSync(configPath,JSON.stringify(config,null,2));}
-const openApp=createWindowManager();
+const openApp=process.send?async()=>{process.send({type:'open'});return 'opened';}:createWindowManager();
 async function watchBili(){
   try{const text=await C.run('powershell.exe',['-NoProfile','-NonInteractive','-Command',"[bool](Get-Process -Name '哔哩哔哩','bilibili' -ErrorAction SilentlyContinue)"],{timeout:5000});const on=/True/i.test(text);if(on&&!wasBili)await openApp();wasBili=on;}catch{}
 }
 function setWatch(enabled){
+  if(process.send){process.send({type:'watch',enabled});if(enabled&&!watchTimer){watchBili();watchTimer=setInterval(watchBili,5000);}else if(!enabled){clearInterval(watchTimer);watchTimer=null;wasBili=false;}return;}
   const startup=path.join(process.env.APPDATA,'Microsoft/Windows/Start Menu/Programs/Startup/BiliNotes.vbs');
   if(enabled){
     const script='Set s=CreateObject("WScript.Shell")\r\ns.Run """'+process.execPath.replace(/"/g,'""')+'"" ""'+path.join(C.ROOT,'server.cjs')+'"" --watch", 0, False\r\n';
@@ -30,13 +31,13 @@ async function processJob(j,settings,key,reuse=null){
     let video;
     if(reuse?.transcript){
       const target=C.normalize(j.input),meta=reuse.note.meta||{};
-      video={target,info:{...meta,title:meta.title||reuse.note.title,webpage_url:target.url},ytdlp:path.join(C.ROOT,'tools/yt-dlp.exe')};
+      video={target,info:{...meta,title:meta.title||reuse.note.title,webpage_url:target.url},ytdlp:path.join(process.env.BILINOTES_TOOLS||path.join(C.ROOT,'tools'),'yt-dlp.exe')};
       if(reuse.videoFile)video.file=reuse.videoFile;
       jobState(j,1,'已读取历史任务，使用当前设置创建新版本');
     }else if(settings.transcript?.trim()){
       const target=C.normalize(j.input);
       // Manual transcript is a useful path when the site blocks anonymous retrieval.
-      video={target,info:{title:settings.customTitle||target.id||'视频笔记',id:target.id,url:target.url,webpage_url:target.url,uploader:'用户提供字幕'},ytdlp:path.join(C.ROOT,'tools/yt-dlp.exe')};
+      video={target,info:{title:settings.customTitle||target.id||'视频笔记',id:target.id,url:target.url,webpage_url:target.url,uploader:'用户提供字幕'},ytdlp:path.join(process.env.BILINOTES_TOOLS||path.join(C.ROOT,'tools'),'yt-dlp.exe')};
     }else{jobState(j,1,'解析视频');video=await C.inspectVideo(j.input,dir,log);}
     jobState(j,2,'读取字幕或转录音频');
     const transcript=reuse?.transcript?{text:reuse.transcript,source:reuse.note.source||'历史任务转录',timed:true}:await C.obtainTranscript(video,dir,settings,key,log);
@@ -87,7 +88,7 @@ function regenerationSource(id){
   return {id,note,input:target.url,transcript,manual,videoFile:media?path.join(dir,media.name):''};
 }
 async function pdfBuffer(note){
-  const browser=await chromium.launch({channel:'msedge',headless:true});
+  const browser=await chromium.launch(require('./environment.cjs').browserOptions());
   try{const page=await browser.newPage();await page.goto(BASE+'/blank');await page.setContent(C.noteHTML(note),{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);return await page.pdf({format:'A4',printBackground:true,displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:'<div style="width:100%;text-align:center;font-size:9px"><span class="pageNumber"></span></div>',preferCSSPageSize:true});}finally{await browser.close();}
 }
 async function handler(req,res){
@@ -113,11 +114,16 @@ async function handler(req,res){
   if(route==='/api/model-check'&&req.method==='POST'){
     if(config.provider==='codex'){
       const entry=C.findCodex();if(!entry)throw Error('未找到 Codex CLI');
-      const output=await C.run(process.execPath,[entry,'login','status'],{timeout:10000});
+      const cmd=require('./environment.cjs').codexCommand(['login','status']);
+      const output=await C.run(cmd.exe,cmd.args,{timeout:10000});
       return json(res,{message:output.trim()||'Codex 已登录'});
     }
     if(!apiKey)throw Error('尚未输入 API Key');
     await C.getJSON('https://api.deepseek.com/models',{headers:{Authorization:`Bearer ${apiKey}`}});return json(res,{message:'DeepSeek Key 已通过连接检查'});
+  }
+  if(route==='/api/codex-login'&&req.method==='POST'){
+    const cmd=require('./environment.cjs').codexCommand(['login']);
+    await C.run(cmd.exe,cmd.args,{timeout:300000});return json(res,{message:'Codex 登录成功，可以开始生成笔记。'});
   }
   if(route==='/api/jobs'&&req.method==='POST'){
     if([...jobs.values()].some(j=>j.status==='running'))throw Error('已有任务在处理，请等待当前任务完成。');
@@ -167,8 +173,10 @@ if(require.main===module){
    // Only the instance owning the port migrates old caches; duplicate launchers only activate it.
    for(const job of jobs.values()){try{const n=noteFor(job.id);C.cleanupTask(path.join(C.DATA,job.id),!!n.settings?.keepVideo);}catch(e){job.message+='；缓存清理未完成：'+e.message;}}
    console.log(`BiliNotes ready: ${BASE}`);
+   if(process.send){process.send({type:'ready',watch:!!config.watch});setWatch(!!config.watch);}
    if(process.argv.includes('--open'))openApp({focus:true}).catch(e=>console.error(e.message));
    if(config.watch||process.argv.includes('--watch'))setWatch(true);
  });
 }
+if(process.send)process.on('disconnect',()=>process.exit(0));
 module.exports={handler,pdfBuffer,processJob,regenerationSource};

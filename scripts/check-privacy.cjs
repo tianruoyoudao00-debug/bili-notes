@@ -2,9 +2,9 @@ const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:
 const root=path.resolve(__dirname,'..');const findings=[];
 const git=args=>spawnSync('git',args,{cwd:root,encoding:'utf8',windowsHide:true,maxBuffer:4000000});
 const tracked=git(['ls-files','--cached','-z']);
-function walk(dir,prefix=''){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const p=prefix+e.name;if(e.isDirectory())return ['.git','node_modules','data','work','tools','outputs'].includes(e.name)?[]:walk(path.join(dir,e.name),p+'/');return [p];});}
+function walk(dir,prefix=''){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const p=prefix+e.name;if(e.isDirectory())return ['.git','node_modules','data','work','tools','outputs','dist'].includes(e.name)?[]:walk(path.join(dir,e.name),p+'/');return [p];});}
 const files=tracked.status===0&&tracked.stdout?tracked.stdout.split('\0').filter(Boolean):walk(root);
-const forbidden=/(^|\/)(data|work|tools|outputs|node_modules|\.codex)(\/|$)|(^|\/)(?:auth\.json|hosts\.yml|\.env(?:\..*)?)$|\.(?:png|jpe?g|pdf|docx|mp4|wav|zip|exe|dll)$/i;
+const forbidden=/(^|\/)(data|work|tools|outputs|dist|node_modules|\.codex)(\/|$)|(^|\/)(?:auth\.json|hosts\.yml|\.env(?:\..*)?)$|\.(?:png|jpe?g|pdf|docx|mp4|wav|zip|exe|dll)$/i;
 const rules=[
  ['api-key',/\bsk-[A-Za-z0-9_-]{16,}\b/g],
  ['github-token',/\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g],

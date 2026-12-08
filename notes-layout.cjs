@@ -56,8 +56,8 @@ async function wordBuffer(n){
   const size=Math.max(9,Math.min(14,Number(s.fontSize)||10.5)),equationImages=new Map(),diagramImages=new Map();
   const equations=(n.sections||[]).flatMap(x=>x.blocks||[]).filter(x=>x.type==='equation');
   if(equations.length||diagrams.length){
-    const {chromium}=require('playwright-core'),browser=await chromium.launch({channel:'msedge',headless:true});
-    try{const page=await browser.newPage({viewport:{width:1000,height:600},deviceScaleFactor:2});await page.goto('http://127.0.0.1:49653/blank');
+    const {chromium}=require('playwright-core'),browser=await chromium.launch(require('./environment.cjs').browserOptions());
+    try{const page=await browser.newPage({viewport:{width:1000,height:600},deviceScaleFactor:2});await page.goto('http://127.0.0.1:'+(Number(process.env.BILINOTES_PORT)||49653)+'/blank');
       for(const eq of equations){await page.setContent(`<style>${cssFonts()}</style><div id="formula" style="display:inline-block;padding:6px;background:white;font-size:14px">${katex.renderToString(eq.text,{displayMode:true,throwOnError:false,trust:false})}</div>`);await page.evaluate(()=>document.fonts.ready);const el=page.locator('#formula'),box=await el.boundingBox(),width=Math.min(520,Math.round(box.width));equationImages.set(eq.text,{data:await el.screenshot(),width,height:Math.round(box.height*width/box.width)});}
       for(const d of diagrams){
         await page.setContent('<style>body{margin:0;background:white}#graph{display:inline-block;background:white}</style><div id="graph">'+d.svg+'</div>');

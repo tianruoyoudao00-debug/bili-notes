@@ -1,0 +1,34 @@
+appId: org.bilinotes.desktop
+productName: BiliNotes
+asar: false
+directories:
+  output: dist
+files:
+  - '*.cjs'
+  - '!*.test.cjs'
+  - '!tests.cjs'
+  - ui.html
+  - package.json
+  - LICENSE
+  - THIRD_PARTY.md
+  - README.md
+  - node_modules/**/*
+extraResources:
+  - from: work/runtime/tools
+    to: tools
+    filter: ['**/*']
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  signExecutable: false
+  artifactName: '${productName}-Setup-${version}-Windows-x64.${ext}'
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true

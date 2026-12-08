@@ -2,14 +2,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {spawn} = require('node:child_process');
 const ROOT = __dirname;
-const DATA = path.join(ROOT,'data');
+const DATA = process.env.BILINOTES_DATA || path.join(ROOT,'data');
+const TOOLS = process.env.BILINOTES_TOOLS || path.join(ROOT,'tools');
 fs.mkdirSync(DATA,{recursive:true});
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const {normalize}=require('./input.cjs');
 function downloaderArgs(){return ['--ignore-config','--no-playlist','--no-warnings','--socket-timeout','20','--retries','2','--js-runtimes','node:'+process.execPath];}
 function run(exe,args,opts={}) {
   return new Promise((resolve,reject)=>{
-    const child=spawn(exe,args,{cwd:opts.cwd||ROOT,windowsHide:true,shell:false,env:opts.env||process.env});
+    const child=spawn(exe,args,{cwd:opts.cwd||DATA,windowsHide:true,shell:false,env:opts.env||process.env});
     let out='',err=''; const timer=setTimeout(()=>{child.kill();reject(Error('处理超时，请缩短视频或稍后重试。'));},opts.timeout||180000);
     child.stdout.on('data',d=>{out+=d.toString('utf8');if(out.length>24000000){child.kill();}});
     child.stderr.on('data',d=>{err=(err+d.toString('utf8')).slice(-16000);});
@@ -30,7 +31,7 @@ async function getJSON(url,options={}){
   try{return JSON.parse(text);}catch{throw Error('服务返回非 JSON 数据。');}
 }
 async function inspectVideo(input,dir,log){
-  const target=normalize(input); const ytdlp=path.join(ROOT,'tools/yt-dlp.exe');
+  const target=normalize(input); const ytdlp=path.join(TOOLS,'yt-dlp.exe');
   if(!fs.existsSync(ytdlp))throw Error('缺少视频解析器，请运行“安装或更新工具.cmd”。');
   log('正在匿名解析视频链接…');
   const raw=await run(ytdlp,[...downloaderArgs(),'--dump-single-json',target.url],{timeout:120000});
@@ -148,8 +149,8 @@ async function obtainTranscript(video,dir,settings,key,log){
     }
   }
   const local=settings.transcriber==='local'||(settings.transcriber!=='deepseek'&&!key);
-  const whisper=path.join(ROOT,'tools/whisper/Release/whisper-cli.exe');
-  const whisperModel=path.join(ROOT,'tools/ggml-base.bin');
+  const whisper=path.join(TOOLS,'whisper/Release/whisper-cli.exe');
+  const whisperModel=path.join(TOOLS,'ggml-base.bin');
   if(local&&(!fs.existsSync(whisper)||!fs.existsSync(whisperModel)))throw Error('缺少本地语音转录工具，可填写 DeepSeek Key 使用云端转录，或手动粘贴字幕。');
   if(!local&&!key)throw Error('使用 DeepSeek 语音转录需要 API Key；也可以在高级选项切换为本地 Whisper。');
   log('视频无字幕，正在下载音频并分段转录…');
@@ -209,11 +210,12 @@ async function generate(meta,transcript,frames,settings,key,dir,log){
     const entry=findCodex();if(!entry)throw Error('没有找到 Codex CLI；请安装 Codex CLI 并登录，或切换 API Key 模式。');
     log('正在调用本机 Codex（复用已有登录）…');
     fs.writeFileSync(path.join(dir,'schema.json'),JSON.stringify(SCHEMA));
-    const args=[entry,'exec','--ignore-user-config','--skip-git-repo-check','--ephemeral','--sandbox','read-only','--output-schema',path.join(dir,'schema.json'),'-o',path.join(dir,'response.json'),'-C',dir];
+    const args=['exec','--ignore-user-config','--skip-git-repo-check','--ephemeral','--sandbox','read-only','--output-schema',path.join(dir,'schema.json'),'-o',path.join(dir,'response.json'),'-C',dir];
     for(const image of frames)args.push('--image',image.path);
     args.push('-');
     const codexEnv={...process.env};delete codexEnv.DEEPSEEK_API_KEY;delete codexEnv.BILI_REPLY_API_KEY;
-    await run(process.execPath,args,{input:prompt,timeout:900000,cwd:dir,env:codexEnv});
+    const command=require('./environment.cjs').codexCommand(args);
+    await run(command.exe,command.args,{input:prompt,timeout:900000,cwd:dir,env:codexEnv});
     raw=fs.readFileSync(path.join(dir,'response.json'),'utf8');
   }else{
     if(!key)throw Error('请先在模型设置中输入 API Key。');
