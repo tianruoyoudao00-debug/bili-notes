@@ -8,7 +8,8 @@ const {createBatchService}=require('./batch.cjs');
 const {redactSecrets}=require('./security.cjs');
 const {createWindowManager}=require('./window.cjs');
 const {chromium}=require('playwright-core');
-const PORT=Number(process.env.BILINOTES_PORT)||49653,HOST='127.0.0.1',BASE=`http://${HOST}:${PORT}`;
+// 批量版与旧版并存：源码版用 49655，安装版由 desktop.cjs 指定 49654，都不与旧版的 49653 冲突。
+const PORT=Number(process.env.BILINOTES_PORT)||49655,HOST='127.0.0.1',BASE=`http://${HOST}:${PORT}`;
 const jobs=new Map(); let apiKey=process.env.DEEPSEEK_API_KEY||'';let watchTimer,wasBili=false;
 let sessionCookie='';
 const batch=createBatchService({dataDir:C.DATA,outputRoot:process.env.BILINOTES_OUTPUT,log:()=>{}});

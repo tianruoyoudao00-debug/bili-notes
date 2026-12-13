@@ -3,9 +3,12 @@ const path=require('node:path');
 const {spawn}=require('node:child_process');
 const C=require('./core.cjs');
 function createWindowManager({probe,launch,clock=Date.now,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
-  const base='http://127.0.0.1:49653';let opening=null,lastLaunch=-Infinity,observed=false;
+  // 端口和窗口标题前缀都与旧版区分，避免两个 BiliNotes 互相当成自己的窗口。
+  const base=process.env.BILINOTES_APP_BASE||`http://127.0.0.1:${process.env.BILINOTES_PORT||49655}`;
+  const titlePrefix=process.env.BILINOTES_WINDOW_TITLE||'BiliNotes Batch';
+  let opening=null,lastLaunch=-Infinity,observed=false;
   probe=probe|| (async focus=>{
-    const args=['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(__dirname,'window.ps1')];
+    const args=['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(__dirname,'window.ps1'),'-Title',titlePrefix];
     if(focus)args.push('-Focus');
     const result=await C.run('powershell.exe',args,{timeout:10000});
     return result.trim()==='EXISTS';

@@ -1,4 +1,4 @@
-param([switch]$Focus, [switch]$Count, [switch]$Details, [switch]$Close)
+param([switch]$Focus, [switch]$Count, [switch]$Details, [switch]$Close, [string]$Title = 'BiliNotes')
 Add-Type -TypeDefinition @'
 using System;
 using System.Text;
@@ -17,13 +17,14 @@ public static class BiliNotesWindows {
 '@
 $script:found = [IntPtr]::Zero
 $script:matches = 0
+$script:titlePrefix = $Title
 $script:windowDetails = [System.Collections.Generic.List[string]]::new()
 [BiliNotesWindows]::EnumWindows({
     param($handle, $state)
     if ([BiliNotesWindows]::IsWindowVisible($handle)) {
         $caption = New-Object System.Text.StringBuilder 1024
         [void][BiliNotesWindows]::GetWindowText($handle, $caption, $caption.Capacity)
-        if ($caption.ToString().StartsWith('BiliNotes')) {
+        if ($caption.ToString().StartsWith($script:titlePrefix)) {
             [uint32]$windowProcessId = 0
             [void][BiliNotesWindows]::GetWindowThreadProcessId($handle, [ref]$windowProcessId)
             $windowProcess = Get-Process -Id $windowProcessId -ErrorAction SilentlyContinue
