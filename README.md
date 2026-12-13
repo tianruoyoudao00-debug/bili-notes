@@ -13,6 +13,8 @@
 - 历史笔记按当前配置重新生成，保留原版本。
 - 每个任务共用一份视频；成功后默认只留下笔记和转录，可选择保留视频。
 - 可选随 B站客户端启动，并复用已有窗口。
+- **UP 主批量**：输入昵称或 UID，勾选多条投稿，两阶段受控并行批量生成，支持断点续传与重试失败项。
+- **GitHub 项目笔记**：输入仓库地址，抓取目录结构与关键文件，生成项目定位、架构、运行方式与阅读顺序。
 
 ## 首次使用
 
@@ -38,6 +40,7 @@
 4. 选择模型入口：
    - **Codex**：自行安装 `npm install -g @openai/codex`，运行 `codex login`，使用自己的账号登录。程序调用 CLI，不控制 Codex 桌面聊天窗口。
    - **DeepSeek**：在界面输入自己的 API Key，然后检查连接。Key 仅保留在后台进程内存中。
+   - **SoCLaaS**：学校（NUS SoC）的免费 OpenAI 兼容网关。设置环境变量 `SOCLAAS_API_KEY` 即可；默认模型 `deepseek-v4.1-flash`（1M 上下文），可用 `SOCLAAS_BASE_URL` 覆盖网关地址。Codex 额度用尽时的备选。
 
 只使用云端转录时，可在终端运行 `powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 -SkipLocalTranscription`，省去本地 Whisper 下载。
 
@@ -110,6 +113,44 @@ output/{UP昵称}_{UID}/INDEX.md
 
 匿名访问时深翻页容易在几十页后被风控；此时列表会保留已取到的部分并给出警告，配置 SESSDATA 或稍后点「重新拉取」可以继续。
 
+## GitHub 项目笔记
+
+界面左侧「GitHub 项目」（`/repo`）：输入仓库地址，生成一份给"要跑起来并继续改代码"的人看的项目笔记。
+
+1. 输入 `https://github.com/owner/repo`、`github.com/owner/repo` 或直接 `owner/repo`；也支持带分支/子目录的链接（`/tree/dev/packages/web`）。
+2. 可选填分支/Tag、只看某个子目录（适合 monorepo）。
+3. 点「生成项目笔记」，进度按 5 步显示：读取仓库信息 → 读取文件树 → 拉取关键文件 → 生成笔记 → 保存。
+4. 生成后可在页面里预览（与视频笔记同一套排版）、下载 Markdown，或在历史列表里回看。
+
+### 快照是怎么挑文件的
+
+- 先排除依赖与产物目录（`node_modules`、`dist`、`build`、`vendor`、`target`…）、锁文件、二进制与超大文件（>60KB）。
+- 再按权重排序：README > 清单文件（`package.json` / `pyproject.toml` / `Cargo.toml` / `Dockerfile`…）> CI 工作流 > docs > 入口文件 > 普通源码 > 测试。
+- 最多 60 个文件、快照上限 18 万字符；单文件超过 500 行会被截断并标注"原文件 N 行"。
+- 大仓库的文件树被 GitHub 截断时会明确提示，快照只覆盖前一部分。
+
+### GitHub Token（可选）
+
+公开仓库不需要 Token；私有仓库或想提高 API 配额时再填。
+
+| 方式 | 写法 | 说明 |
+|---|---|---|
+| 环境变量 | `GITHUB_TOKEN` / `GH_TOKEN` | 启动即生效 |
+| 配置文件 | `data/github-config.json` 的 `token` 字段 | 界面勾选「保存到本机」时写入 |
+| 界面填写 | GitHub 项目页下方 | 默认只在内存 |
+
+只读权限（`public_repo` 或 `repo:read`）就够。公开仓库的文件内容走 `raw.githubusercontent.com`（不占 API 配额），私有仓库走 contents API。
+
+### 输出
+
+```
+output/github/{owner}_{repo}/{日期}_{笔记标题}.md
+output/github/{owner}_{repo}/INDEX.md
+```
+
+- `data/repo-notes.json` 记录历史（标题、路径、快照规模、提交号）；`data/repo-work/{uuid}/` 保留 `snapshot.md` 与 `note.json`，便于回看与排查。
+- 笔记里的关键结论都要求标注来源文件（`（依据：src/server.cjs）`），没有依据的内容会写"快照未包含"，避免模型编造。
+
 ## 隐私与数据流
 
 源码仓库仅包含程序源码、测试、说明和构建脚本。Release 安装包另含公开运行组件，不包含账号登录状态、API Key、历史笔记、转录、视频或个人截图。
@@ -130,15 +171,18 @@ output/{UP昵称}_{UID}/INDEX.md
 
 ```powershell
 npm ci
-npm test                                   # 全部测试（含批量功能的 34 个新测试）
+npm test                                   # 全部测试（93 项）
 npm run test:batch                         # 只跑 Wbi / 队列 / 存储 / Markdown
+npm run test:repo                          # 只跑 GitHub 地址解析 / 快照 / 提示词 / SoCLaaS 入口
 npm run check:privacy
 node scripts/check-bili.cjs 946974         # 线上自检：Wbi 签名、Cookie、投稿分页
-npm run test:e2e                           # 端到端：临时服务 + 真实 Codex 生成 2 条笔记（会调用你的模型账号）
+npm run test:e2e                           # 端到端：临时服务 + 真实模型生成 2 条视频笔记
+npm run test:repo:e2e                      # 端到端：真实仓库 → 快照 → 项目笔记
+node scripts/smoke-repo-ui.cjs              # /repo 页面冒烟（Playwright + 截图）
 npm start
 ```
 
-`test:e2e` 在临时目录里跑，不会污染项目的 `data/` 与 `output/`；可用 `node scripts/e2e-batch.cjs <UID 或昵称> <视频数>` 指定目标，或用 `E2E_BUDGET_MS` 调整超时。
+`test:e2e` / `test:repo:e2e` 都在临时目录里跑，不会污染项目的 `data/` 与 `output/`。仓库端到端可用 `E2E_PROVIDER=soclaas` 走学校网关（需要 `SOCLAAS_API_KEY`），默认走本机 Codex；目标仓库用 `node scripts/e2e-repo.cjs owner/repo` 指定。
 
 工具默认从项目 `tools/` 和系统 PATH 查找。可用 `FFMPEG_PATH` 指定 FFmpeg 文件或目录，用 `CODEX_CLI_ENTRY` 指定 Codex CLI 的 JavaScript 入口。
 
@@ -146,10 +190,12 @@ npm start
 
 批量生成没有另写一套生成逻辑，仍然只有一条单视频链路：
 
-- `core.cjs` 未改动，仍是 `inspectVideo → obtainTranscript → obtainFrames → generate`。
-- 本次把 `server.cjs` 里 `processJob` 的四个步骤抽到 `note-pipeline.cjs`（`prepareVideo` / `composeNote` / `finishTask`），单条生成与批量生成都调用它；`processJob` 现在只是把步骤号与文案接到这个管线上。
+- `core.cjs` 的 `inspectVideo → obtainTranscript → obtainFrames → generate` 是唯一生成链路；本次给 `generate` 加了一个可选的 `options.prompt`，让仓库笔记复用同一套模型调用、JSON schema 与图示校验。
+- 本次把 `server.cjs` 里 `processJob` 的四个步骤抽到 `note-pipeline.cjs`（`prepareVideo` / `composeNote` / `finishTask`），单条生成、批量生成、仓库笔记都调用它；`processJob` 现在只是把步骤号与文案接到这个管线上。
 - 批量功能只负责排队与产出：`wbi.cjs`（Wbi 签名）、`bili-api.cjs`（UP 搜索/详情/投稿分页，含 App 网关兜底）、`batch-queue.cjs`（两阶段队列、信号量、退避重试）、`batch-store.cjs`（状态持久化）、`batch.cjs`（编排、输出、INDEX）、`markdown.cjs`（note.json → Markdown）。
-- 技术栈不变：Electron 外壳 + `127.0.0.1` 本地 HTTP 服务 + 同风格的静态页面；新页面 `batch.html` 由同一个 `server.cjs` 提供 `/batch`，`ui.html` 侧栏只加了一个入口。
+- 仓库笔记同理：`github.cjs`（地址解析 + 只读 API/raw）、`repo-snapshot.cjs`（选文件、截断、拼快照）、`repo-pipeline.cjs`（编排 + 仓库提示词 + 输出），生成仍走 `composeNote`。
+- 模型入口有三个：Codex CLI、DeepSeek 官方 API、SoCLaaS 网关（`SOCLAAS_API_KEY`），都在 `core.cjs` 的 `generate` 里分支。
+- 技术栈不变：Electron 外壳 + `127.0.0.1` 本地 HTTP 服务 + 同风格的静态页面；新页面 `batch.html` / `repo.html` 由同一个 `server.cjs` 提供 `/batch`、`/repo`。
 - 单元测试沿用 `node --test` 与 `*.test.cjs` 约定，与原有测试一起被 `npm test` 收集。
 
 ### 构建 Windows 安装包
