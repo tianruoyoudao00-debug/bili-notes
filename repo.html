@@ -122,6 +122,8 @@ td.title a{color:var(--ink);text-decoration:none}td.title a:hover{color:var(--bl
       <div style="display:flex;gap:6px">
         <button class="secondary" id="refreshNotes">刷新</button>
         <button class="secondary" id="downloadMd" disabled>Markdown ↓</button>
+        <button class="secondary" id="exportPdf" disabled>PDF ↓</button>
+        <button class="secondary" id="exportWord" disabled>Word ↓</button>
       </div>
     </div>
     <div class="card-body">
@@ -236,13 +238,18 @@ async function loadNotes(){
 function showPreview(id){
   currentNote=id;$('previewWrap').style.display='block';
   $('preview').src='/api/repo/notes/'+id+'/preview?t='+Date.now();
-  $('downloadMd').disabled=false;
+  for(const button of ['downloadMd','exportPdf','exportWord'])$(button).disabled=false;
   $('previewWrap').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function download(id){
   const a=document.createElement('a');a.href='/api/repo/notes/'+id+'/markdown';a.download='';a.click();
 }
+function exportNote(id,format){
+  const a=document.createElement('a');a.href='/api/repo/notes/'+id+'/export.'+format;a.download='';a.click();
+}
 $('downloadMd').onclick=()=>{if(currentNote)download(currentNote);};
+$('exportPdf').onclick=()=>{if(currentNote)exportNote(currentNote,'pdf');};
+$('exportWord').onclick=()=>{if(currentNote)exportNote(currentNote,'docx');};
 $('startRepo').onclick=startRepo;
 $('refreshNotes').onclick=()=>loadNotes().catch(error=>toast(error.message));
 

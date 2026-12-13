@@ -205,6 +205,20 @@ async function handler(req,res){
     return state?json(res,state):json(res,{error:'任务不存在'},404);
   }
   if(route==='/api/repo/notes'&&req.method==='GET')return json(res,repo.list());
+  // 仓库笔记导出：与视频笔记共用同一套渲染（noteHTML / PDF / Word）
+  const repoExport=route.match(/^\/api\/repo\/notes\/([a-f0-9-]{36})\/export\.(pdf|docx)$/);
+  if(repoExport&&req.method==='GET'){
+    const [,id,format]=repoExport;
+    const record=repo.noteFor(id);
+    const note=JSON.parse(fs.readFileSync(record.noteJsonPath,'utf8'));
+    const data=format==='pdf'?await pdfBuffer(note):await C.wordBuffer(note);
+    const name=`${String(record.title||'repo-note').replace(/[\\/:*?"<>|]/g,' ').slice(0,60)}.${format}`;
+    res.writeHead(200,{
+      'Content-Type':format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(name)}`
+    });
+    return res.end(data);
+  }
   const repoNote=route.match(/^\/api\/repo\/notes\/([a-f0-9-]{36})(?:\/(preview|markdown))?$/);
   if(repoNote&&req.method==='GET'){
     const [,id,kind]=repoNote;

@@ -120,7 +120,7 @@ output/{UP昵称}_{UID}/INDEX.md
 1. 输入 `https://github.com/owner/repo`、`github.com/owner/repo` 或直接 `owner/repo`；也支持带分支/子目录的链接（`/tree/dev/packages/web`）。
 2. 可选填分支/Tag、只看某个子目录（适合 monorepo）。
 3. 点「生成项目笔记」，进度按 5 步显示：读取仓库信息 → 读取文件树 → 拉取关键文件 → 生成笔记 → 保存。
-4. 生成后可在页面里预览（与视频笔记同一套排版）、下载 Markdown，或在历史列表里回看。
+4. 生成后可在页面里预览（与视频笔记同一套排版）、导出 **Markdown / PDF / Word**，或在历史列表里回看。
 
 ### 快照是怎么挑文件的
 
