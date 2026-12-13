@@ -54,7 +54,7 @@ function createBatchService({dataDir=C.DATA,outputRoot,log=()=>{}}={}){
   const stateDir=path.join(dataDir,'batch');
   const workRoot=path.join(dataDir,'batch-work');
   const listings=new Map();
-  const defaultOutput=outputRoot||path.join(__dirname,'output');
+  const defaultOutput=outputRoot||path.resolve(dataDir,'..','output');
   let active=null;
   let saveTimer=null;
 

@@ -99,6 +99,7 @@ output/{UP昵称}_{UID}/INDEX.md
 ```
 
 - 标题清洗：去掉 Windows 非法字符 `\ / : * ? " < > |`，压缩空白，最长 60 字；日期取 B站 发布时间（本地时区）。
+- 目录位置：源码版为项目 `output/`；安装版为 `%APPDATA%/BiliNotes/output/`（与 `data/` 同级，因为安装目录只读）。可用 `BILINOTES_OUTPUT` 覆盖。
 - `INDEX.md` 每完成一条就刷新，汇总日期、标题（链接到对应 md）、时长、播放、状态；末尾列出未完成项及原因。
 - 任务记录：`data/batch/{UID}.json`；提取缓存：`data/batch-work/{uuid}/`（成功后只保留 `note.json` 与 `transcript.txt`）。
 - 已 `done` 的 BV 号默认跳过，再点「开始批量生成」只补未完成的。

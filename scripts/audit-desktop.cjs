@@ -4,8 +4,8 @@ const findings=[];
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const p=path.join(dir,e.name);if(e.isSymbolicLink()){findings.push({rule:'symlink',file:path.relative(dist,p)});return [];}return e.isDirectory()?walk(p):[p];});}
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const all=walk(dist),app=path.join(dist,'resources/app'),tools=path.join(dist,'resources/tools');
-for(const p of all){const rel=path.relative(dist,p).replaceAll('\\','/');if(/^resources\/app\/(?:data|work|outputs|tools)\//.test(rel)||/(^|\/)(?:\.codex|\.git|auth\.json|settings\.json|transcript\.txt|note\.json|\.env(?:\..*)?)(\/|$)|\.(?:log|mp4|wav|docx|pdf)$/i.test(rel))findings.push({rule:'private-artifact',file:rel});}
-const permitted=new Set(['core.cjs','desktop.cjs','diagrams.cjs','emphasis.cjs','environment.cjs','input.cjs','notes-layout.cjs','package.json','README.md','security.cjs','server.cjs','THIRD_PARTY.md','ui.html','window.cjs']);
+for(const p of all){const rel=path.relative(dist,p).replaceAll('\\','/');if(/^resources\/app\/(?:data|work|outputs|output|tools)\//.test(rel)||/(^|\/)(?:\.codex|\.git|auth\.json|settings\.json|transcript\.txt|note\.json|\.env(?:\..*)?)(\/|$)|\.(?:log|mp4|wav|docx|pdf)$/i.test(rel))findings.push({rule:'private-artifact',file:rel});}
+const permitted=new Set(['batch.html','batch-queue.cjs','batch-store.cjs','batch.cjs','bili-api.cjs','bili-config.cjs','core.cjs','desktop.cjs','diagrams.cjs','emphasis.cjs','environment.cjs','input.cjs','markdown.cjs','note-pipeline.cjs','notes-layout.cjs','package.json','README.md','security.cjs','server.cjs','THIRD_PARTY.md','ui.html','wbi.cjs','window.cjs']);
 for(const entry of fs.readdirSync(app,{withFileTypes:true})){
  if(entry.isDirectory()){if(entry.name!=='node_modules')findings.push({rule:'unexpected-app-directory',file:entry.name});continue;}
  if(!permitted.has(entry.name)){findings.push({rule:'unexpected-app-file',file:entry.name});continue;}

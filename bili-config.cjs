@@ -86,7 +86,8 @@ function loadConfig({dataDir,env=process.env}={}){
     retries:pick('BILINOTES_RETRIES','retries',0,6,DEFAULTS.retries),
     maxPages:pick('BILINOTES_MAX_PAGES','maxPages',1,200,DEFAULTS.maxPages),
     requestGapMs:clamp(saved.requestGapMs,0,5000,DEFAULTS.requestGapMs),
-    outputRoot:env.BILINOTES_OUTPUT||saved.outputRoot||path.join(ROOT,'output')
+    // 默认放在 data/ 的旁边：源码版是项目根目录的 output/，安装版是 %APPDATA%/BiliNotes/output/
+    outputRoot:env.BILINOTES_OUTPUT||saved.outputRoot||path.resolve(dataDir,'..','output')
   };
 }
 
