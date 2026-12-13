@@ -2,11 +2,21 @@ const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
 const C=require('./core.cjs');
+const P=require('./note-pipeline.cjs');
+const biliConfig=require('./bili-config.cjs');
+const {createBatchService}=require('./batch.cjs');
 const {redactSecrets}=require('./security.cjs');
 const {createWindowManager}=require('./window.cjs');
 const {chromium}=require('playwright-core');
 const PORT=Number(process.env.BILINOTES_PORT)||49653,HOST='127.0.0.1',BASE=`http://${HOST}:${PORT}`;
 const jobs=new Map(); let apiKey=process.env.DEEPSEEK_API_KEY||'';let watchTimer,wasBili=false;
+let sessionCookie='';
+const batch=createBatchService({dataDir:C.DATA,outputRoot:process.env.BILINOTES_OUTPUT,log:()=>{}});
+function biliSettings(){
+  const loaded=biliConfig.loadConfig({dataDir:C.DATA});
+  // 界面里临时填写的 Cookie 优先于配置文件，且默认不落盘。
+  return sessionCookie?{...loaded,cookie:sessionCookie,cookieSource:'session',hasCookie:true}:loaded;
+}
 const configPath=path.join(C.DATA,'settings.json');
 let config={provider:'codex',language:'zh',depth:'standard',frames:true,timestamps:true,font:'serif',fontSize:10.5,spacing:'compact',accent:'#285b94',transcriber:'auto',keepVideo:false,diagrams:true,watch:false};
 try{const saved=JSON.parse(fs.readFileSync(configPath,'utf8'));for(const key of Object.keys(config))if(Object.hasOwn(saved,key))config[key]=saved[key];}catch{}
@@ -28,43 +38,16 @@ async function processJob(j,settings,key,reuse=null){
   try{
     const dir=path.join(C.DATA,j.id);fs.mkdirSync(dir,{recursive:true});
     const log=message=>jobState(j,j.step,message);
-    let video;
-    if(reuse?.transcript){
-      const target=C.normalize(j.input),meta=reuse.note.meta||{};
-      video={target,info:{...meta,title:meta.title||reuse.note.title,webpage_url:target.url},ytdlp:path.join(process.env.BILINOTES_TOOLS||path.join(C.ROOT,'tools'),'yt-dlp.exe')};
-      if(reuse.videoFile)video.file=reuse.videoFile;
-      jobState(j,1,'已读取历史任务，使用当前设置创建新版本');
-    }else if(settings.transcript?.trim()){
-      const target=C.normalize(j.input);
-      // Manual transcript is a useful path when the site blocks anonymous retrieval.
-      video={target,info:{title:settings.customTitle||target.id||'视频笔记',id:target.id,url:target.url,webpage_url:target.url,uploader:'用户提供字幕'},ytdlp:path.join(process.env.BILINOTES_TOOLS||path.join(C.ROOT,'tools'),'yt-dlp.exe')};
-    }else{jobState(j,1,'解析视频');video=await C.inspectVideo(j.input,dir,log);}
-    jobState(j,2,'读取字幕或转录音频');
-    const transcript=reuse?.transcript?{text:reuse.transcript,source:reuse.note.source||'历史任务转录',timed:true}:await C.obtainTranscript(video,dir,settings,key,log);
-    if(reuse?.transcript)log('复用已保存的转录文本，无需重新转录音频');
-    fs.writeFileSync(path.join(dir,'transcript.txt'),transcript.text);
-    jobState(j,3,'准备视频画面');let frames=[];
-    const manual=!!settings.transcript?.trim()||!!reuse?.manual;
-    if(settings.frames&&!manual){
-      if(reuse&&!reuse.videoFile)log('当前设置需要画面，已清理的视频将重新获取');
-      frames=await C.obtainFrames(video,dir,settings,log);
-    }else if(settings.frames)log('手动字幕来源不下载视频画面。');
-    if(settings.keepVideo&&!manual){
-      const media=await C.ensureVideo(video,dir,log);
-      if(path.dirname(path.resolve(media))!==path.resolve(dir)){
-        const saved=path.join(dir,'video'+path.extname(media));
-        try{fs.linkSync(media,saved);}catch{fs.copyFileSync(media,saved);}
-      }
-    }
-    const meta={title:video.info.title,id:video.info.id,url:video.info.webpage_url||video.target.url,platform:video.target.platform||'bilibili',uploader:video.info.uploader,duration:video.info.duration,description:String(video.info.description||'').slice(0,10000)};
-    jobState(j,4,'整理学术笔记');
-    const note=await C.generate(meta,transcript,frames,{...settings,frames:frames.length>0},key,dir,log);
-    if(reuse||j.regeneratedFrom)note.regeneratedFrom=reuse?.id||j.regeneratedFrom;
-    fs.writeFileSync(path.join(dir,'note.json.tmp'),JSON.stringify(note,null,2));
-    fs.renameSync(path.join(dir,'note.json.tmp'),path.join(dir,'note.json'));
+    const step=(number,message)=>jobState(j,number,message);
+    // 单条生成的四个步骤都在 note-pipeline 里，批量队列复用同一份实现。
+    const prepared=await P.prepareVideo({input:j.input,dir,settings,key,reuse,log,step});
+    const note=await P.composeNote({
+      ...prepared,settings,key,dir,log,step,
+      decorate:value=>{if(reuse||j.regeneratedFrom)value.regeneratedFrom=reuse?.id||j.regeneratedFrom;}
+    });
     let message='笔记已完成，视频和临时缓存已清理';
     try{
-      const cleaned=C.cleanupTask(dir,!!settings.keepVideo);
+      const cleaned=P.finishTask(dir,!!settings.keepVideo);
       if(cleaned.retainedVideo)message='笔记已完成，已保留一份视频，其余缓存已清理';
       if(cleaned.skipped.length)message='笔记已完成；有未知目录未自动清理';
     }catch(e){message='笔记已完成，但缓存清理未完成：'+e.message;}
@@ -125,6 +108,51 @@ async function handler(req,res){
     const cmd=require('./environment.cjs').codexCommand(['login']);
     await C.run(cmd.exe,cmd.args,{timeout:300000});return json(res,{message:'Codex 登录成功，可以开始生成笔记。'});
   }
+  if(route==='/api/bili/config'&&req.method==='GET')return json(res,biliConfig.publicConfig(biliSettings()));
+  if(route==='/api/bili/cookie'&&req.method==='POST'){
+    const b=await body(req);
+    const cookie=biliConfig.parseCookie(b.cookie);
+    if(!/SESSDATA=/i.test(cookie))throw Error('Cookie 至少需要包含 SESSDATA=...');
+    sessionCookie=cookie;
+    if(b.persist)biliConfig.writeFileConfig(C.DATA,{cookie});
+    return json(res,{ok:true,persisted:!!b.persist,cookieMask:biliConfig.maskCookie(cookie)});
+  }
+  if(route==='/api/bili/resolve'&&req.method==='POST'){
+    const b=await body(req);
+    return json(res,await batch.resolveUp(String(b.query||'').trim(),biliSettings()));
+  }
+  if(route==='/api/bili/user'&&req.method==='POST'){
+    const b=await body(req);
+    return json(res,await batch.userCard(b.mid,biliSettings()));
+  }
+  if(route==='/api/bili/videos'&&req.method==='POST'){
+    const b=await body(req);
+    return json(res,batch.startListing({mid:b.mid,order:b.order==='click'?'click':'pubdate',resume:!!b.resume,config:biliSettings()}));
+  }
+  if(route==='/api/bili/videos'&&req.method==='GET')return json(res,batch.getListing(url.searchParams.get('mid')));
+  if(route==='/api/batch'&&req.method==='GET')return json(res,batch.list());
+  if(route==='/api/batch'&&req.method==='POST'){
+    const b=await body(req);
+    if(config.provider==='deepseek'&&!apiKey)throw Error('请先在模型设置填写 API Key');
+    return json(res,batch.start({
+      up:b.up||{mid:b.mid,name:b.name,face:b.face},
+      videos:Array.isArray(b.videos)?b.videos:[],
+      order:b.order==='click'?'click':'pubdate',
+      retryFailed:!!b.retryFailed,
+      settings:{...config},key:apiKey,config:biliSettings()
+    }),202);
+  }
+  const batchRoute=route.match(/^\/api\/batch\/(\d+)(?:\/(retry|cancel))?$/);
+  if(batchRoute){
+    const mid=batchRoute[1],action=batchRoute[2];
+    if(!action&&req.method==='GET')return json(res,batch.getState(mid,biliSettings()));
+    if(action==='retry'&&req.method==='POST'){
+      await body(req);
+      if(config.provider==='deepseek'&&!apiKey)throw Error('请先在模型设置填写 API Key');
+      return json(res,batch.retry(mid,{settings:{...config},key:apiKey,config:biliSettings()}),202);
+    }
+    if(action==='cancel'&&req.method==='POST'){await body(req);return json(res,batch.cancel(mid));}
+  }
   if(route==='/api/jobs'&&req.method==='POST'){
     if([...jobs.values()].some(j=>j.status==='running'))throw Error('已有任务在处理，请等待当前任务完成。');
     const b=await body(req);C.normalize(b.input);
@@ -152,6 +180,7 @@ async function handler(req,res){
   }
   let file;
   if(route==='/')file=path.join(C.ROOT,'ui.html');
+  else if(route==='/batch')file=path.join(C.ROOT,'batch.html');
   else if(route==='/input.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return fs.createReadStream(path.join(C.ROOT,'input.cjs')).pipe(res);}
   else if(route==='/blank'){res.writeHead(200,{'Content-Type':'text/html'});return res.end('<html></html>');}
   else if(route.startsWith('/katex/fonts/')&&/^\/katex\/fonts\/[\w.-]+$/.test(route))file=path.join(C.ROOT,'node_modules/katex/dist/fonts',path.basename(route));
@@ -172,6 +201,7 @@ if(require.main===module){
  server.listen(PORT,HOST,()=>{
    // Only the instance owning the port migrates old caches; duplicate launchers only activate it.
    for(const job of jobs.values()){try{const n=noteFor(job.id);C.cleanupTask(path.join(C.DATA,job.id),!!n.settings?.keepVideo);}catch(e){job.message+='；缓存清理未完成：'+e.message;}}
+   try{batch.init();}catch(e){console.error('批量任务状态恢复失败：'+e.message);}
    console.log(`BiliNotes ready: ${BASE}`);
    if(process.send){process.send({type:'ready',watch:!!config.watch});setWatch(!!config.watch);}
    if(process.argv.includes('--open'))openApp({focus:true}).catch(e=>console.error(e.message));
