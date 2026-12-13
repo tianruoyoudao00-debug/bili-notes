@@ -107,16 +107,19 @@ function blockMarkdown(block){
 
 function metaTable(note,extra){
   const meta=note?.meta||{};
-  const rows=[
-    ['UP 主',extra.upName||meta.uploader],
-    ['BV 号',extra.bvid||meta.id],
-    ['发布日期',formatDate(extra.pubdate)||''],
-    ['时长',formatDuration(extra.duration??meta.duration)],
-    ['播放量',extra.play?formatCount(extra.play):''],
-    ['原视频',meta.url?`[B站视频](${meta.url})`:''],
-    ['转录来源',note?.source],
-    ['生成时间',formatDate(Date.parse(note?.created||'')/1000,{withTime:true})]
-  ].filter(([,value])=>value!==undefined&&value!==null&&String(value).trim());
+  // 仓库笔记传入 metaRows 覆盖默认的视频字段表
+  const rows=Array.isArray(extra.metaRows)
+    ? extra.metaRows.filter(row=>row&&row[1]!==undefined&&row[1]!==null&&String(row[1]).trim())
+    : [
+      ['UP 主',extra.upName||meta.uploader],
+      ['BV 号',extra.bvid||meta.id],
+      ['发布日期',formatDate(extra.pubdate)||''],
+      ['时长',formatDuration(extra.duration??meta.duration)],
+      ['播放量',extra.play?formatCount(extra.play):''],
+      ['原视频',meta.url?`[B站视频](${meta.url})`:''],
+      ['转录来源',note?.source],
+      ['生成时间',formatDate(Date.parse(note?.created||'')/1000,{withTime:true})]
+    ].filter(([,value])=>value!==undefined&&value!==null&&String(value).trim());
   if(!rows.length)return '';
   return ['| 项目 | 内容 |','| --- | --- |',...rows.map(([key,value])=>`| ${cell(key)} | ${cell(value)} |`)].join('\n');
 }

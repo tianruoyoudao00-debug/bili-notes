@@ -203,9 +203,10 @@ function promptFor(meta,transcript,settings){
 图示设置：${settings.diagrams===false?'关闭，diagrams 必须返回 []':'按需添加，最多两幅。只有来源明确讲解组件关系或多步流程，且图能帮助理解时才绘图；否则 diagrams 返回 []。'}
 图示规则：architecture 表示组件及其明确关系，flowchart 表示有先后或判断分支的流程。节点和连线必须有转录或画面依据，不可补造模块、调用、数据流或判断条件。section_index 是 sections 数组的零基索引；图放在对应章节后。每图 2-6 个节点、1-8 条箭头，优先 3-5 节点。节点 id 使用字母与下划线；label 简短，双语时中文换行英文，每种语言尽量不超过 3-4 个词。type 选择 process/decision/input/output。每条边必须指向存在的节点，label 可为空；分支写清楚有来源的条件。caption 解释图的含义，evidence 写依据所在的来源时间或原文线索，不得编造时间。标题、说明、节点和分支标签遵循笔记语言。图示只概括原文，正文仍需完整解释。\nSchema：${JSON.stringify(SCHEMA)}\n视频：${JSON.stringify(meta)}\n转录来源：${transcript.source}\n以下是全部转录，长度 ${transcript.text.length} 字符；若材料有缺失，在概述里说明，不得假装完整观看。\n<source>\n${transcript.text}\n</source>`;
 }
-async function generate(meta,transcript,frames,settings,key,dir,log){
+async function generate(meta,transcript,frames,settings,key,dir,log,options={}){
   if(transcript.text.length>300000)throw Error('字幕超过本版本处理上限（30 万字符），请拆成单个分 P。');
-  const prompt=promptFor(meta,transcript,settings);let raw;
+  // options.prompt 允许复用这套模型调用（codex/deepseek、schema、图示校验），换成别的题材（如 GitHub 仓库笔记）
+  const prompt=options.prompt||promptFor(meta,transcript,settings);let raw;
   if(settings.provider==='codex'){
     const entry=findCodex();if(!entry)throw Error('没有找到 Codex CLI；请安装 Codex CLI 并登录，或切换 API Key 模式。');
     log('正在调用本机 Codex（复用已有登录）…');
@@ -217,6 +218,16 @@ async function generate(meta,transcript,frames,settings,key,dir,log){
     const command=require('./environment.cjs').codexCommand(args);
     await run(command.exe,command.args,{input:prompt,timeout:900000,cwd:dir,env:codexEnv});
     raw=fs.readFileSync(path.join(dir,'response.json'),'utf8');
+  }else if(settings.provider==='soclaas'){
+    // 学校 SoCLaaS 网关（OpenAI 兼容，免费额度）：key 走环境变量 SOCLAAS_API_KEY
+    const base=String(process.env.SOCLAAS_BASE_URL||'https://soclaas-api.comp.nus.edu.sg/v1').replace(/\/+$/,'');
+    const soclaasKey=key||process.env.SOCLAAS_API_KEY;
+    if(!soclaasKey)throw Error('缺少 SOCLAAS_API_KEY：请设置环境变量，或在模型设置里填 Key。');
+    log('正在通过 SoCLaaS 网关生成结构化笔记…');
+    const content=[{type:'text',text:prompt}];
+    for(const img of frames){content.push({type:'text',text:`抽样画面 ${img.second}s`},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+fs.readFileSync(img.path).toString('base64')}});}
+    const response=await getJSON(base+'/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${soclaasKey}`,'Content-Type':'application/json'},body:JSON.stringify({model:settings.soclaasModel||'deepseek-v4.1-flash',messages:[{role:'user',content}],max_tokens:24000,reasoning_effort:'low'}),signal:AbortSignal.timeout(600000)});
+    raw=response.choices?.[0]?.message?.content||'';
   }else{
     if(!key)throw Error('请先在模型设置中输入 API Key。');
     log('正在通过 DeepSeek 生成结构化笔记…');

@@ -5,6 +5,8 @@ const C=require('./core.cjs');
 const P=require('./note-pipeline.cjs');
 const biliConfig=require('./bili-config.cjs');
 const {createBatchService}=require('./batch.cjs');
+const {createRepoService}=require('./repo-pipeline.cjs');
+const {parseRepoInput}=require('./github.cjs');
 const {redactSecrets}=require('./security.cjs');
 const {createWindowManager}=require('./window.cjs');
 const {chromium}=require('playwright-core');
@@ -12,7 +14,19 @@ const {chromium}=require('playwright-core');
 const PORT=Number(process.env.BILINOTES_PORT)||49655,HOST='127.0.0.1',BASE=`http://${HOST}:${PORT}`;
 const jobs=new Map(); let apiKey=process.env.DEEPSEEK_API_KEY||'';let watchTimer,wasBili=false;
 let sessionCookie='';
+let repoSessionToken='';
 const batch=createBatchService({dataDir:C.DATA,outputRoot:process.env.BILINOTES_OUTPUT,log:()=>{}});
+const repo=createRepoService({dataDir:C.DATA,outputRoot:process.env.BILINOTES_OUTPUT,log:()=>{}});
+function githubToken(){
+  if(repoSessionToken)return {token:repoSessionToken,source:'session'};
+  if(process.env.GITHUB_TOKEN)return {token:process.env.GITHUB_TOKEN,source:'env:GITHUB_TOKEN'};
+  if(process.env.GH_TOKEN)return {token:process.env.GH_TOKEN,source:'env:GH_TOKEN'};
+  try{
+    const saved=JSON.parse(fs.readFileSync(path.join(C.DATA,'github-config.json'),'utf8'));
+    if(saved.token)return {token:saved.token,source:'file'};
+  }catch{}
+  return {token:'',source:'none'};
+}
 function biliSettings(){
   const loaded=biliConfig.loadConfig({dataDir:C.DATA});
   // 界面里临时填写的 Cookie 优先于配置文件，且默认不落盘。
@@ -91,7 +105,7 @@ async function handler(req,res){
   if(route==='/api/settings'&&req.method==='POST'){
     const b=await body(req);if(typeof b.apiKey==='string')apiKey=b.apiKey.trim();
     for(const k of Object.keys(config))if(k in b)config[k]=b[k];
-    if(!['codex','deepseek'].includes(config.provider))throw Error('模型入口无效');
+    if(!['codex','deepseek','soclaas'].includes(config.provider))throw Error('模型入口无效');
     if(!['zh','en','bilingual'].includes(config.language))throw Error('笔记语言无效');
     save();setWatch(!!config.watch);return json(res,{ok:true,keyReady:!!apiKey});
   }
@@ -101,6 +115,14 @@ async function handler(req,res){
       const cmd=require('./environment.cjs').codexCommand(['login','status']);
       const output=await C.run(cmd.exe,cmd.args,{timeout:10000});
       return json(res,{message:output.trim()||'Codex 已登录'});
+    }
+    if(config.provider==='soclaas'){
+      const base=String(process.env.SOCLAAS_BASE_URL||'https://soclaas-api.comp.nus.edu.sg/v1').replace(/\/+$/,'');
+      const soclaasKey=apiKey||process.env.SOCLAAS_API_KEY;
+      if(!soclaasKey)throw Error('缺少 SOCLAAS_API_KEY 环境变量');
+      const models=await C.getJSON(base+'/models',{headers:{Authorization:`Bearer ${soclaasKey}`}});
+      const chat=(models.data||[]).filter(m=>(m.soclaas?.capabilities||[]).includes('chat'));
+      return json(res,{message:`SoCLaaS 可用，${chat.length} 个 chat 模型（当前 ${config.soclaasModel||'deepseek-v4.1-flash'}）`});
     }
     if(!apiKey)throw Error('尚未输入 API Key');
     await C.getJSON('https://api.deepseek.com/models',{headers:{Authorization:`Bearer ${apiKey}`}});return json(res,{message:'DeepSeek Key 已通过连接检查'});
@@ -154,6 +176,50 @@ async function handler(req,res){
     }
     if(action==='cancel'&&req.method==='POST'){await body(req);return json(res,batch.cancel(mid));}
   }
+  if(route==='/api/repo/config'&&req.method==='GET'){
+    const {token,source}=githubToken();
+    return json(res,{hasToken:!!token,tokenSource:source,provider:config.provider,language:config.language});
+  }
+  if(route==='/api/repo/token'&&req.method==='POST'){
+    const b=await body(req);
+    const value=String(b.token||'').trim();
+    if(!value)throw Error('Token 不能为空。');
+    repoSessionToken=value;
+    if(b.persist){
+      fs.mkdirSync(C.DATA,{recursive:true});
+      fs.writeFileSync(path.join(C.DATA,'github-config.json'),JSON.stringify({token:value},null,2),{encoding:'utf8',mode:0o600});
+    }
+    return json(res,{ok:true,persisted:!!b.persist});
+  }
+  if(route==='/api/repo/jobs'&&req.method==='POST'){
+    const b=await body(req);
+    parseRepoInput(b.input);
+    if(config.provider==='deepseek'&&!apiKey)throw Error('请先在模型设置填写 API Key');
+    const {token}=githubToken();
+    return json(res,repo.start({input:b.input,ref:b.ref||'',subPath:b.subPath||'',settings:{...config},key:apiKey,token}),202);
+  }
+  if(route==='/api/repo/jobs'&&req.method==='GET')return json(res,{running:repo.running()});
+  const repoJob=route.match(/^\/api\/repo\/jobs\/([a-f0-9-]{36})$/);
+  if(repoJob&&req.method==='GET'){
+    const state=repo.get(repoJob[1]);
+    return state?json(res,state):json(res,{error:'任务不存在'},404);
+  }
+  if(route==='/api/repo/notes'&&req.method==='GET')return json(res,repo.list());
+  const repoNote=route.match(/^\/api\/repo\/notes\/([a-f0-9-]{36})(?:\/(preview|markdown))?$/);
+  if(repoNote&&req.method==='GET'){
+    const [,id,kind]=repoNote;
+    const record=repo.noteFor(id);
+    if(kind==='preview'){
+      const note=JSON.parse(fs.readFileSync(record.noteJsonPath,'utf8'));
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      return res.end(C.noteHTML(note));
+    }
+    if(kind==='markdown'){
+      res.writeHead(200,{'Content-Type':'text/markdown; charset=utf-8','Content-Disposition':`attachment; filename="${encodeURIComponent(path.basename(record.notePath))}"`});
+      return res.end(fs.readFileSync(record.notePath));
+    }
+    return json(res,{...record,exists:fs.existsSync(record.notePath)});
+  }
   if(route==='/api/jobs'&&req.method==='POST'){
     if([...jobs.values()].some(j=>j.status==='running'))throw Error('已有任务在处理，请等待当前任务完成。');
     const b=await body(req);C.normalize(b.input);
@@ -182,6 +248,7 @@ async function handler(req,res){
   let file;
   if(route==='/')file=path.join(C.ROOT,'ui.html');
   else if(route==='/batch')file=path.join(C.ROOT,'batch.html');
+  else if(route==='/repo')file=path.join(C.ROOT,'repo.html');
   else if(route==='/input.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return fs.createReadStream(path.join(C.ROOT,'input.cjs')).pipe(res);}
   else if(route==='/blank'){res.writeHead(200,{'Content-Type':'text/html'});return res.end('<html></html>');}
   else if(route.startsWith('/katex/fonts/')&&/^\/katex\/fonts\/[\w.-]+$/.test(route))file=path.join(C.ROOT,'node_modules/katex/dist/fonts',path.basename(route));

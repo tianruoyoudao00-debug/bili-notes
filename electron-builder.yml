@@ -9,6 +9,7 @@ files:
   - '!tests.cjs'
   - ui.html
   - batch.html
+  - repo.html
   - package.json
   - LICENSE
   - THIRD_PARTY.md

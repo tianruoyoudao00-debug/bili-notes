@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>BiliNotes Batch · GitHub 项目笔记</title>
+<style>
+:root{--ink:#192c3e;--muted:#7b8895;--blue:#285b94;--line:#e3e8ec;--bg:#f4f6f8;--green:#2f7d5b;--red:#b4433c;--purple:#674e8b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 "Microsoft YaHei UI","Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.app{min-height:100vh;display:grid;grid-template-columns:214px 1fr}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:30px 22px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font-size:25px;font-weight:750;letter-spacing:-1px}.brand b{color:var(--blue)}
+.tagline{font-size:11px;color:var(--muted);letter-spacing:2px;margin:2px 0 44px}
+.nav{display:block;text-decoration:none;padding:11px 14px;border-radius:9px;font-weight:600;color:var(--blue);border:1px solid #dbe6f2;margin-bottom:6px}
+.nav.active{background:#edf3fa;border-color:#edf3fa}
+.side-label{font-size:10px;letter-spacing:1.5px;color:#98a2b0;margin:28px 0 12px}
+.side-note{font-size:11px;color:#6a7886;line-height:1.7;border-top:1px solid var(--line);padding-top:16px;margin-top:auto}
+.workspace{padding:28px 36px 60px;max-width:1560px;width:100%;margin:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:26px}
+.breadcrumb{font-size:12px;color:#8a96a3}.breadcrumb strong{color:#435669;font-weight:500;margin-left:9px}
+.pill{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:20px;background:#fff;padding:5px 12px;font-size:11px;color:#61768a}
+.dot{width:6px;height:6px;border-radius:50%;background:#609b7b}
+.hero{display:flex;align-items:end;justify-content:space-between;margin-bottom:22px}
+.eyebrow{font-size:10px;color:var(--blue);letter-spacing:2px;font-weight:700}
+.hero h1{font-size:30px;line-height:1.25;margin:6px 0 8px;font-weight:750;letter-spacing:-.5px}
+.description{color:#657585;font-size:13px;max-width:660px}
+.hero-number{font-size:58px;font-weight:800;color:#eef2f6;letter-spacing:-3px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:20px;overflow:hidden}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card-head h2{font-size:14px;margin:0;font-weight:700}
+.card-body{padding:18px 20px}
+.caption{font-size:10px;letter-spacing:1px;color:#9aa7b3}
+.field{display:block;font-size:12px;color:#5c6b7a;margin:0 0 6px}
+.input{width:100%;border:1px solid #d9e1e8;border-radius:9px;padding:10px 12px;background:#fbfcfd;color:var(--ink)}
+.input:focus{outline:2px solid #cfe0f2;border-color:#a9c6e2}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.primary{border:0;border-radius:9px;background:var(--blue);color:#fff;padding:11px 20px;font-weight:650}
+.primary:hover{background:#1f4a7a}
+.secondary{border:1px solid #d9e1e8;border-radius:9px;background:#fff;color:#3f556b;padding:8px 14px}
+.secondary:hover{border-color:#b9cbdd}
+.help{font-size:11px;color:#8b98a5;margin-top:7px}
+.notice{background:#f5f8fb;border-left:3px solid var(--blue);padding:10px 12px;border-radius:6px;font-size:12px;color:#4d5f72;margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.track{height:7px;border-radius:6px;background:#eef2f6;overflow:hidden}
+.track>div{height:100%;background:var(--blue);width:0;transition:width .3s}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:#54667a;margin-bottom:8px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.step{font-size:10.5px;color:#93a1af;border:1px solid #e4e9ee;border-radius:20px;padding:3px 9px;background:#fafbfc}
+.step.on{color:var(--blue);border-color:#cfe0f2;background:#f2f7fc}
+.step.done{color:var(--green);border-color:#cde9d9;background:#f1faf5}
+.logs{margin:12px 0 0;padding:10px 12px;background:#f7f9fb;border-radius:8px;font-size:11px;color:#61758a;max-height:130px;overflow:auto;white-space:pre-wrap;font-family:Consolas,"Courier New",monospace}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10px;letter-spacing:.5px;color:#9aa7b3;font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #f1f4f7;vertical-align:middle}
+tr:hover td{background:#fafcfe}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:11.5px;color:#5d6f80}
+td.title a{color:var(--ink);text-decoration:none}td.title a:hover{color:var(--blue);text-decoration:underline}
+.empty{padding:24px;text-align:center;color:#9aa7b3;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#192c3e;color:#fff;padding:11px 18px;border-radius:9px;font-size:12.5px;display:none;max-width:80vw;z-index:20}
+.preview{width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:12px}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10.5px;background:#f1f4f7;color:#77879a;border:1px solid #e3e8ec}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.grid2{grid-template-columns:1fr}.hero-number{display:none}}
+</style></head><body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">Bili<b>Notes</b><span style="font-size:11px;color:#a0adba;margin-left:4px">β</span></div>
+  <div class="tagline">WATCH. READ. KEEP.</div>
+  <a class="nav" href="/">▤ &nbsp; 视频笔记</a>
+  <a class="nav" href="/batch">⇄ &nbsp; UP 主批量</a>
+  <a class="nav active" href="/repo">⌥ &nbsp; GitHub 项目</a>
+  <div class="side-label">REPO WORKFLOW</div>
+  <div style="font-size:12px;color:#67788a;line-height:1.9">① 粘贴仓库地址<br>② 拉取目录与关键文件<br>③ 生成项目笔记</div>
+  <div class="side-note">笔记保存在项目 <span class="mono">output/github/</span>，每个仓库目录下带一份 <span class="mono">INDEX.md</span>。</div>
+</aside>
+<main class="workspace">
+  <div class="topbar">
+    <div class="breadcrumb">工作空间 <strong>/ &nbsp; GitHub 项目笔记</strong></div>
+    <div class="pill"><i class="dot"></i><span id="connection">本机服务</span></div>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow">FROM REPOSITORY TO UNDERSTANDING</div>
+      <h1>把一个仓库，读成一份笔记。</h1>
+      <div class="description">输入 GitHub 仓库地址，抓取目录结构与关键文件，沿用视频笔记同一条生成链路，产出项目定位、架构、运行方式与阅读顺序。</div>
+    </div>
+    <div class="hero-number">03</div>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>01 &nbsp; 选择仓库</h2><span class="caption" id="repoState">等待输入</span></div>
+    <div class="card-body">
+      <label class="field" for="repoInput">仓库地址 或 owner/repo</label>
+      <div class="row">
+        <input class="input" id="repoInput" style="flex:1;min-width:260px" placeholder="https://github.com/owner/repo 或 owner/repo" autocomplete="off">
+        <button class="primary" id="startRepo">生成项目笔记</button>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <div>
+          <label class="field" for="repoRef">分支 / Tag（可选，默认仓库默认分支）</label>
+          <input class="input" id="repoRef" placeholder="main" autocomplete="off">
+        </div>
+        <div>
+          <label class="field" for="repoSub">只看子目录（可选，适合 monorepo）</label>
+          <input class="input" id="repoSub" placeholder="packages/web" autocomplete="off">
+        </div>
+      </div>
+      <div class="help">公开仓库直接可读；私有仓库需要在下面填 Token。单次最多读取约 60 个关键文件，快照上限 18 万字符。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>02 &nbsp; 生成进度</h2><span class="caption" id="jobState">空闲</span></div>
+    <div class="card-body">
+      <div class="progress-label"><span id="progressText">还没有任务</span><span id="progressCount">0 / 5</span></div>
+      <div class="track"><div id="bar"></div></div>
+      <div class="steps" id="steps"></div>
+      <div class="logs" id="logs"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>03 &nbsp; 笔记</h2>
+      <div style="display:flex;gap:6px">
+        <button class="secondary" id="refreshNotes">刷新</button>
+        <button class="secondary" id="downloadMd" disabled>Markdown ↓</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="noteList"><div class="empty">还没有生成过仓库笔记。</div></div>
+      <div id="previewWrap" style="display:none"><iframe class="preview" id="preview" title="项目笔记预览"></iframe></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>04 &nbsp; GitHub Token（可选）</h2><span class="caption" id="tokenState">读取中</span></div>
+    <div class="card-body">
+      <div class="grid2">
+        <div>
+          <label class="field" for="ghToken">Personal Access Token</label>
+          <input class="input" id="ghToken" type="password" placeholder="ghp_… 或 github_pat_…" autocomplete="off">
+          <div class="row" style="margin-top:8px">
+            <label style="font-size:11.5px;color:#67788a"><input type="checkbox" id="persistToken"> 保存到本机 data/github-config.json</label>
+            <button class="secondary" id="saveToken">保存 Token</button>
+          </div>
+        </div>
+        <div class="notice" id="tokenHelp">私有仓库或想提高 API 配额时再填；只读权限（public_repo / repo:read）就够。不填也能读公开仓库。</div>
+      </div>
+    </div>
+  </section>
+</main></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STEPS=['读取仓库信息','读取文件树','拉取关键文件','生成笔记','保存'];
+let currentNote=null,pollTimer=null;
+
+function toast(text){$('toast').textContent=text;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',6000);}
+async function api(route,data){
+  const options=data?{method:'POST',headers:{'Content-Type':'application/json','X-BiliNotes':'1'},body:JSON.stringify(data)}:{};
+  const r=await fetch(route,options);
+  const j=await r.json().catch(()=>({error:'返回内容无法解析'}));
+  if(!r.ok)throw Error(j.error||('请求失败 '+r.status));
+  return j;
+}
+
+function renderSteps(step,status){
+  $('steps').innerHTML=STEPS.map((label,index)=>{
+    const n=index+1;
+    const cls=status==='done'?'done':(n<step?'done':(n===step?'on':''));
+    return '<span class="step '+cls+'">'+n+'. '+esc(label)+'</span>';
+  }).join('');
+}
+function renderProgress(job){
+  if(!job){$('progressText').textContent='还没有任务';$('progressCount').textContent='0 / 5';$('bar').style.width='0';renderSteps(0,'');$('jobState').textContent='空闲';return;}
+  const step=job.step||1;
+  $('progressText').textContent=(job.status==='error'?'失败：':'')+job.message;
+  $('progressText').style.color=job.status==='error'?'#b4433c':'';
+  $('progressCount').textContent=step+' / 5';
+  $('bar').style.width=(job.status==='done'?100:Math.round(step/5*100))+'%';
+  renderSteps(step,job.status==='done'?'done':'');
+  $('jobState').textContent=job.status==='running'?'运行中':job.status==='done'?'已完成':'失败';
+  $('logs').textContent=(job.logs||[]).slice(-8).map(entry=>new Date(entry.time).toLocaleTimeString('zh-CN')+'  '+entry.message).join('\n');
+}
+
+async function startRepo(){
+  const input=$('repoInput').value.trim();
+  if(!input){toast('请先填写仓库地址');return;}
+  $('startRepo').disabled=true;currentNote=null;$('downloadMd').disabled=true;
+  renderProgress({status:'running',step:1,message:'正在提交任务…',logs:[]});
+  try{
+    const job=await api('/api/repo/jobs',{input,ref:$('repoRef').value.trim(),subPath:$('repoSub').value.trim()});
+    pollJob(job.id);
+  }catch(error){toast(error.message);renderProgress(null);}
+  finally{$('startRepo').disabled=false;}
+}
+
+function pollJob(id){
+  clearInterval(pollTimer);
+  const tick=async()=>{
+    try{
+      const job=await api('/api/repo/jobs/'+id);
+      renderProgress(job);
+      if(job.status!=='running'){
+        clearInterval(pollTimer);
+        if(job.status==='done'){
+          toast('笔记已生成');
+          await loadNotes();
+          if(job.result&&job.result.id)showPreview(job.result.id);
+        }
+      }
+    }catch(error){clearInterval(pollTimer);toast(error.message);}
+  };
+  tick();pollTimer=setInterval(tick,1200);
+}
+
+async function loadNotes(){
+  try{
+    const notes=await api('/api/repo/notes');
+    if(!notes.length){$('noteList').innerHTML='<div class="empty">还没有生成过仓库笔记。</div>';return;}
+    const rows=notes.slice(0,40).map(note=>{
+      const date=new Date(note.createdAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+      return '<tr data-id="'+esc(note.id)+'">'
+        +'<td class="title"><a href="#" data-preview="'+esc(note.id)+'">'+esc(note.title)+'</a></td>'
+        +'<td class="mono">'+esc(note.fullName)+'</td>'
+        +'<td>'+esc(date)+'</td>'
+        +'<td class="mono">'+esc(note.files||0)+' 文件 / '+esc(Math.round((note.chars||0)/1000))+'k</td>'
+        +'<td class="mono">'+esc(note.sha||'—')+'</td>'
+        +'<td><button class="secondary" data-md="'+esc(note.id)+'">Markdown</button></td></tr>';
+    }).join('');
+    $('noteList').innerHTML='<table><thead><tr><th>标题</th><th>仓库</th><th>生成时间</th><th>快照</th><th>提交</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+    for(const link of document.querySelectorAll('[data-preview]'))link.onclick=event=>{event.preventDefault();showPreview(link.dataset.preview);};
+    for(const button of document.querySelectorAll('[data-md]'))button.onclick=()=>download(button.dataset.md);
+  }catch(error){toast(error.message);}
+}
+
+function showPreview(id){
+  currentNote=id;$('previewWrap').style.display='block';
+  $('preview').src='/api/repo/notes/'+id+'/preview?t='+Date.now();
+  $('downloadMd').disabled=false;
+  $('previewWrap').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function download(id){
+  const a=document.createElement('a');a.href='/api/repo/notes/'+id+'/markdown';a.download='';a.click();
+}
+$('downloadMd').onclick=()=>{if(currentNote)download(currentNote);};
+$('startRepo').onclick=startRepo;
+$('refreshNotes').onclick=()=>loadNotes().catch(error=>toast(error.message));
+
+async function loadConfig(){
+  try{
+    const cfg=await api('/api/repo/config');
+    $('tokenState').textContent=cfg.hasToken?'Token 已配置':'未配置 Token';
+    $('tokenHelp').textContent=cfg.hasToken
+      ?('当前来源：'+cfg.tokenSource+'。私有仓库可直接读，API 配额 5000/小时。')
+      :'未配置 Token：只能读公开仓库，API 配额 60/小时（够单个仓库分析）。';
+  }catch{ $('tokenState').textContent='读取失败'; }
+}
+$('saveToken').onclick=async()=>{
+  const token=$('ghToken').value.trim();
+  if(!token){toast('请先填写 Token');return;}
+  try{
+    const result=await api('/api/repo/token',{token,persist:$('persistToken').checked});
+    toast(result.persisted?'Token 已保存到本机':'Token 仅本次运行有效');
+    $('ghToken').value='';loadConfig();
+  }catch(error){toast(error.message);}
+};
+
+(async()=>{
+  renderSteps(0,'');
+  loadConfig();loadNotes();
+  try{await api('/api/health');}catch{$('connection').textContent='服务连接失败';}
+})();
+</script></body></html>

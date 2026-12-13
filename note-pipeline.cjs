@@ -60,9 +60,10 @@ async function prepareVideo({input,dir,settings={},key='',log=noop,step=noop,reu
 }
 
 // 第二阶段：调用模型生成结构化笔记并原子落盘（批量队列的 LLM Worker 调用的就是它）。
-async function composeNote({meta,transcript,frames=[],settings={},key='',dir,log=noop,step=noop,decorate=noop}){
+// prompt 可选：仓库笔记等别的题材传入自己的提示词，仍复用同一套模型调用与 schema 校验。
+async function composeNote({meta,transcript,frames=[],settings={},key='',dir,log=noop,step=noop,decorate=noop,prompt}){
   step(4,'整理学术笔记');
-  const note=await C.generate(meta,transcript,frames,{...settings,frames:frames.length>0},key,dir,log);
+  const note=await C.generate(meta,transcript,frames,{...settings,frames:frames.length>0},key,dir,log,{prompt});
   decorate(note);
   const target=path.join(dir,'note.json');
   fs.writeFileSync(`${target}.tmp`,JSON.stringify(note,null,2));
