@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>BiliNotes · UP 主批量笔记</title>
+<style>
+:root{--ink:#192c3e;--muted:#7b8895;--blue:#285b94;--line:#e3e8ec;--bg:#f4f6f8;--green:#2f7d5b;--red:#b4433c;--purple:#674e8b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 "Microsoft YaHei UI","Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.app{min-height:100vh;display:grid;grid-template-columns:214px 1fr}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:30px 22px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font-size:25px;font-weight:750;letter-spacing:-1px}.brand b{color:var(--blue)}
+.tagline{font-size:11px;color:var(--muted);letter-spacing:2px;margin:2px 0 44px}
+.nav{display:block;text-decoration:none;padding:11px 14px;border-radius:9px;font-weight:600;color:var(--blue);border:1px solid #dbe6f2;margin-bottom:6px}
+.nav.active{background:#edf3fa;border-color:#edf3fa}
+.side-label{font-size:10px;letter-spacing:1.5px;color:#98a2b0;margin:28px 0 12px}
+.side-note{font-size:11px;color:#6a7886;line-height:1.7;border-top:1px solid var(--line);padding-top:16px;margin-top:auto}
+.workspace{padding:28px 36px 60px;max-width:1560px;width:100%;margin:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:26px}
+.breadcrumb{font-size:12px;color:#8a96a3}.breadcrumb strong{color:#435669;font-weight:500;margin-left:9px}
+.pill{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:20px;background:#fff;padding:5px 12px;font-size:11px;color:#61768a}
+.dot{width:6px;height:6px;border-radius:50%;background:#609b7b}
+.hero{display:flex;align-items:end;justify-content:space-between;margin-bottom:22px}
+.eyebrow{font-size:10px;color:var(--blue);letter-spacing:2px;font-weight:700}
+.hero h1{font-size:30px;line-height:1.25;margin:6px 0 8px;font-weight:750;letter-spacing:-.5px}
+.description{color:#657585;font-size:13px;max-width:640px}
+.hero-number{font-size:58px;font-weight:800;color:#eef2f6;letter-spacing:-3px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:20px;overflow:hidden}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card-head h2{font-size:14px;margin:0;font-weight:700}
+.card-body{padding:18px 20px}
+.caption{font-size:10px;letter-spacing:1px;color:#9aa7b3}
+.field{display:block;font-size:12px;color:#5c6b7a;margin:0 0 6px}
+.input{width:100%;border:1px solid #d9e1e8;border-radius:9px;padding:10px 12px;background:#fbfcfd;color:var(--ink)}
+.input:focus{outline:2px solid #cfe0f2;border-color:#a9c6e2}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.primary{border:0;border-radius:9px;background:var(--blue);color:#fff;padding:11px 20px;font-weight:650}
+.primary:hover{background:#1f4a7a}
+.secondary{border:1px solid #d9e1e8;border-radius:9px;background:#fff;color:#3f556b;padding:8px 14px}
+.secondary:hover{border-color:#b9cbdd}
+.help{font-size:11px;color:#8b98a5;margin-top:7px}
+.notice{background:#f5f8fb;border-left:3px solid var(--blue);padding:10px 12px;border-radius:6px;font-size:12px;color:#4d5f72;margin-top:12px}
+.candidates{display:grid;gap:8px;margin:14px 0 4px}
+.candidate{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfd;text-align:left;width:100%}
+.candidate:hover{border-color:#b9cbdd;background:#f5f9fd}
+.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#e9eef3;flex:none}
+.candidate strong{display:block;font-size:13px}
+.candidate small{display:block;color:#8b98a5;font-size:11px}
+.up-card{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 14px;border:1px solid #cfe0f2;background:#f5f9fd;border-radius:10px}
+.up-card .name{font-weight:700;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10px;letter-spacing:.5px;color:#9aa7b3;font-weight:600;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 8px;border-bottom:1px solid #f1f4f7;vertical-align:middle}
+tr:hover td{background:#fafcfe}
+td.title{max-width:520px}
+td.title a{color:var(--ink);text-decoration:none}
+td.title a:hover{color:var(--blue);text-decoration:underline}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:11.5px;color:#5d6f80}
+.num{text-align:right;white-space:nowrap}
+.scroll{max-height:520px;overflow:auto;border-top:1px solid var(--line)}
+.scroll thead th{position:sticky;top:0;background:#fff;z-index:1}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10.5px;border:1px solid transparent;white-space:nowrap}
+.chip.pending{background:#f1f4f7;color:#77879a;border-color:#e3e8ec}
+.chip.fetching{background:#eaf3fc;color:#285b94;border-color:#cfe0f2}
+.chip.generating{background:#f1ecf8;color:#674e8b;border-color:#e0d5ef}
+.chip.done{background:#e9f6ef;color:#2f7d5b;border-color:#cde9d9}
+.chip.failed{background:#fdecea;color:#b4433c;border-color:#f6d2ce}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:#54667a;margin-bottom:8px}
+.track{height:7px;border-radius:6px;background:#eef2f6;overflow:hidden}
+.track>div{height:100%;background:var(--blue);width:0;transition:width .3s}
+.counts{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:#66788a;margin-top:10px}
+.logs{margin:12px 0 0;padding:10px 12px;background:#f7f9fb;border-radius:8px;font-size:11px;color:#61758a;max-height:120px;overflow:auto;white-space:pre-wrap;font-family:Consolas,"Courier New",monospace}
+.empty{padding:26px;text-align:center;color:#9aa7b3;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#192c3e;color:#fff;padding:11px 18px;border-radius:9px;font-size:12.5px;display:none;max-width:80vw;z-index:20}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.grid2{grid-template-columns:1fr}.hero-number{display:none}}
+</style></head><body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">Bili<b>Notes</b><span style="font-size:11px;color:#a0adba;margin-left:4px">β</span></div>
+  <div class="tagline">WATCH. THINK. KEEP.</div>
+  <a class="nav" href="/">▤ &nbsp; 视频笔记</a>
+  <a class="nav active" href="/batch">⇄ &nbsp; UP 主批量</a>
+  <div class="side-label">BATCH WORKFLOW</div>
+  <div style="font-size:12px;color:#67788a;line-height:1.9">
+    ① 搜索 UP 主<br>② 勾选视频<br>③ 分阶段并行生成
+  </div>
+  <div class="side-note" id="sideNote">笔记保存在项目 <span class="mono">output/</span> 目录，每个 UP 主一份 <span class="mono">INDEX.md</span>。</div>
+</aside>
+<main class="workspace">
+  <div class="topbar">
+    <div class="breadcrumb">工作空间 <strong>/ &nbsp; UP 主批量笔记</strong></div>
+    <div class="pill"><i class="dot"></i><span id="connection">本机服务</span></div>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow">ONE UPLOADER, MANY NOTES</div>
+      <h1>勾选一批视频，生成一批笔记。</h1>
+      <div class="description">输入 UP 主昵称或 UID，勾选投稿视频。提取阶段与生成阶段分开限流，单个视频失败不影响整批。</div>
+    </div>
+    <div class="hero-number">02</div>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>01 &nbsp; 找到 UP 主</h2><span class="caption" id="upState">昵称或 UID</span></div>
+    <div class="card-body">
+      <label class="field" for="upQuery">UP 主昵称 或 UID（纯数字）</label>
+      <div class="row">
+        <input class="input" id="upQuery" style="flex:1;min-width:220px" placeholder="例如：影视飓风 或 946974" autocomplete="off">
+        <button class="primary" id="searchUp">搜索</button>
+      </div>
+      <div class="help" id="upHelp">纯数字按 UID 直接查详情；否则调用用户搜索接口返回候选列表。</div>
+      <div class="candidates" id="candidates"></div>
+      <div id="upCard"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>02 &nbsp; 选择视频</h2>
+      <span class="caption" id="listState">等待选择 UP 主</span>
+    </div>
+    <div class="card-body">
+      <div class="row" style="margin-bottom:12px">
+        <input class="input" id="filter" style="flex:1;min-width:180px" placeholder="按标题关键词过滤…" autocomplete="off">
+        <select class="input" id="sort" style="width:150px">
+          <option value="pubdate">最新发布</option>
+          <option value="play">最多播放</option>
+        </select>
+        <button class="secondary" id="reload">重新拉取</button>
+        <button class="secondary" id="resumeList" disabled title="被风控中断后从下一页继续">继续拉取</button>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <button class="secondary" id="selectAll">全选</button>
+        <button class="secondary" id="invert">反选</button>
+        <button class="secondary" id="clearSel">清空</button>
+        <span class="help" id="selInfo" style="margin:0">已选 0 个</span>
+        <button class="primary" id="startBatch" style="margin-left:auto" disabled>开始批量生成</button>
+      </div>
+      <div class="scroll" id="videoScroll"><div class="empty">先搜索并确认一个 UP 主。</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>03 &nbsp; 任务进度</h2>
+      <span class="caption" id="jobState">空闲</span>
+    </div>
+    <div class="card-body">
+      <div class="progress-label"><span id="progressText">还没有批量任务</span><span id="progressCount">0 / 0</span></div>
+      <div class="track"><div id="bar"></div></div>
+      <div class="counts" id="counts"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="secondary" id="retryFailed" disabled>重试失败任务</button>
+        <button class="secondary" id="cancelJob" disabled>停止</button>
+        <span class="help" id="outputInfo" style="margin:0"></span>
+      </div>
+      <div class="logs" id="logs"></div>
+      <div id="jobItems" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>04 &nbsp; 接口与并发设置</h2><span class="caption" id="cfgState">读取中</span></div>
+    <div class="card-body">
+      <div class="grid2">
+        <div>
+          <label class="field" for="cookie">Cookie（建议填 SESSDATA，仅用于降低风控）</label>
+          <input class="input" id="cookie" type="password" placeholder="SESSDATA=... 或直接粘贴 SESSDATA 的值" autocomplete="off">
+          <div class="row" style="margin-top:8px">
+            <label style="font-size:11.5px;color:#67788a"><input type="checkbox" id="persist"> 保存到本机 data/bili-config.json</label>
+            <button class="secondary" id="saveCookie">保存 Cookie</button>
+          </div>
+          <div class="help" id="cookieState">未配置 Cookie（匿名请求更容易被 -412 拦截）。</div>
+        </div>
+        <div>
+          <label class="field">并发与重试（改 data/bili-config.json 或环境变量后重启生效）</label>
+          <div class="notice" id="runtimeInfo">读取中…</div>
+          <div class="help">模型入口、语言、详略、是否抽帧沿用「视频笔记」页的设置（同一份 server 配置）。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const state={up:null,videos:[],selected:new Set(),job:null,filter:'',sort:'pubdate',poll:null,listPoll:null,listing:false,listingInfo:{fetched:0,total:0}};
+function toast(text){$('toast').textContent=text;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',6000);}
+async function api(route,data){
+  const options=data?{method:'POST',headers:{'Content-Type':'application/json','X-BiliNotes':'1'},body:JSON.stringify(data)}:{};
+  const response=await fetch(route,options);
+  const payload=await response.json().catch(()=>({error:'返回内容无法解析'}));
+  if(!response.ok)throw Error(payload.error||('请求失败 '+response.status));
+  return payload;
+}
+function duration(seconds){const total=Math.max(0,Math.round(Number(seconds)||0));const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;const pad=n=>String(n).padStart(2,'0');return h?h+':'+pad(m)+':'+pad(s):m+':'+pad(s);}
+function playCount(value){const n=Number(value)||0;if(n>=100000000)return (n/100000000).toFixed(1)+'亿';if(n>=10000)return (n/10000).toFixed(1)+'万';return String(n);}
+function dateText(unix){if(!unix)return '—';return new Date(unix*1000).toLocaleDateString('zh-CN');}
+function statusChip(status,message){
+  const map={pending:['pending','待处理'],fetching:['fetching','提取中'],generating:['generating','生成中'],done:['done','已完成'],failed:['failed','失败']};
+  const [cls,label]=map[status]||['pending',status||'待处理'];
+  return '<span class="chip '+cls+'" title="'+esc(message||label)+'">'+esc(label)+'</span>';
+}
+
+/* ---------- 01 搜索 UP 主 ---------- */
+$('searchUp').onclick=async()=>{
+  const query=$('upQuery').value.trim();
+  if(!query){toast('请输入 UP 主昵称或 UID');return;}
+  const button=$('searchUp');button.disabled=true;$('upState').textContent='搜索中…';
+  try{
+    const result=await api('/api/bili/resolve',{query});
+    $('candidates').replaceChildren();
+    if(result.kind==='uid'||result.user){confirmUp(result.user);return;}
+    const candidates=result.candidates||[];
+    if(!candidates.length){toast('没有找到匹配的 UP 主');return;}
+    $('upHelp').textContent='找到 '+candidates.length+' 个候选，选择正确的 UP 主继续。';
+    for(const item of candidates){
+      const card=document.createElement('button');
+      card.className='candidate';
+      card.innerHTML='<img class="avatar" alt="" referrerpolicy="no-referrer" src="'+esc(item.face||'')+'">'
+        +'<span style="flex:1;min-width:0"><strong>'+esc(item.name)+'</strong>'
+        +'<small>UID '+esc(item.mid)+' · 粉丝 '+playCount(item.fans)+' · 投稿 '+esc(item.videos)+'</small></span>'
+        +'<span class="chip pending">选择</span>';
+      card.onclick=()=>confirmUp(item);
+      $('candidates').append(card);
+    }
+    $('upState').textContent='请选择候选';
+  }catch(error){toast(error.message);$('upState').textContent='搜索失败';}
+  finally{button.disabled=false;}
+};
+
+function confirmUp(user){
+  state.up=user;
+  state.selected.clear();
+  $('candidates').replaceChildren();
+  $('upCard').innerHTML='<div class="up-card"><img class="avatar" alt="" referrerpolicy="no-referrer" src="'+esc(user.face||'')+'">'
+    +'<div style="flex:1"><div class="name">'+esc(user.name)+'</div>'
+    +'<div class="help" style="margin:0">UID '+esc(user.mid)+' · 粉丝 '+playCount(user.fans)+' · 投稿 '+esc(user.videos||'—')+'</div></div>'
+    +'<button class="secondary" id="changeUp">换一个</button></div>';
+  $('changeUp').onclick=()=>{state.up=null;state.videos=[];state.selected.clear();$('upCard').replaceChildren();$('candidates').replaceChildren();$('videoScroll').innerHTML='<div class="empty">先搜索并确认一个 UP 主。</div>';$('listState').textContent='等待选择 UP 主';refreshButtons();};
+  $('upState').textContent='已确认';
+  $('upHelp').textContent='正在拉取该 UP 主的全部投稿…';
+  loadVideos();
+  loadJob();
+}
+
+/* ---------- 02 拉取与勾选视频 ---------- */
+async function loadVideos(){
+  if(!state.up)return;
+  clearInterval(state.listPoll);
+  state.listing=true;state.videos=[];state.listingInfo={fetched:0,total:0};renderVideos();
+  $('listState').textContent='正在拉取投稿…';
+  try{
+    await api('/api/bili/videos',{mid:state.up.mid,order:state.sort});
+    state.listPoll=setInterval(pollListing,900);
+    pollListing();
+  }catch(error){state.listing=false;toast(error.message);$('listState').textContent='拉取失败';}
+}
+async function pollListing(){
+  try{
+    const listing=await api('/api/bili/videos?mid='+encodeURIComponent(state.up.mid));
+    state.videos=listing.videos||[];
+    state.listing=!!listing.running;
+    state.listingInfo={fetched:listing.fetched||0,total:listing.total||0};
+    $('listState').textContent=(listing.running?'正在拉取 ':'已获取 ')+listing.fetched+' / '+(listing.total||'?')+' 个视频';
+    $('upHelp').textContent=listing.warning?('部分分页被风控：'+listing.warning+'（可点「继续拉取」从断点续上）'):'已按「'+(state.sort==='click'?'最多播放':'最新发布')+'」排序，可勾选后开始批量生成。';
+    renderVideos();
+    if(!listing.running){
+      clearInterval(state.listPoll);
+      if(listing.error)toast('拉取中断：'+listing.error);
+    }
+  }catch(error){clearInterval(state.listPoll);state.listing=false;toast(error.message);}
+}
+
+function visibleVideos(){
+  const keyword=state.filter.trim().toLowerCase();
+  const list=state.videos.filter(video=>!keyword||String(video.title).toLowerCase().includes(keyword));
+  return list.slice().sort((a,b)=>state.sort==='click'?(b.play||0)-(a.play||0):(b.pubdate||0)-(a.pubdate||0));
+}
+function renderVideos(){
+  const list=visibleVideos();
+  const holder=$('videoScroll');
+  if(!state.videos.length){
+    holder.innerHTML='<div class="empty">'+(state.listing?'正在拉取投稿列表，请稍候…':'没有拉到视频。')+'</div>';
+    refreshButtons();return;
+  }
+  const shown=list.slice(0,400);
+  const head='<table><thead><tr><th style="width:34px"></th><th>标题</th><th style="width:120px">BV 号</th><th class="num" style="width:74px">时长</th><th style="width:96px">发布</th><th class="num" style="width:80px">播放</th><th style="width:82px">状态</th></tr></thead><tbody>';
+  const statusOf=new Map((state.job?.items||[]).map(item=>[item.bvid,item]));
+  const rows=shown.map(video=>{
+    const item=statusOf.get(video.bvid);
+    const checked=state.selected.has(video.bvid)?' checked':'';
+    return '<tr><td><input type="checkbox" data-bvid="'+esc(video.bvid)+'"'+checked+'></td>'
+      +'<td class="title"><a href="https://www.bilibili.com/video/'+esc(video.bvid)+'" target="_blank" rel="noreferrer">'+esc(video.title)+'</a></td>'
+      +'<td class="mono">'+esc(video.bvid)+'</td>'
+      +'<td class="num">'+duration(video.duration)+'</td>'
+      +'<td>'+dateText(video.pubdate)+'</td>'
+      +'<td class="num">'+playCount(video.play)+'</td>'
+      +'<td>'+(item?statusChip(item.status,item.message||item.error):'<span class="caption">—</span>')+'</td></tr>';
+  }).join('');
+  const more=list.length>shown.length?'<div class="help" style="padding:8px 10px">仅显示前 '+shown.length+' 条（共 '+list.length+' 条），用关键词过滤可缩小范围。</div>':'';
+  holder.innerHTML=head+rows+'</tbody></table>'+more;
+  for(const box of holder.querySelectorAll('input[type=checkbox]')){
+    box.onchange=()=>{
+      const bvid=box.dataset.bvid;
+      if(box.checked)state.selected.add(bvid);else state.selected.delete(bvid);
+      refreshButtons();
+    };
+  }
+  refreshButtons();
+}
+function refreshButtons(){
+  $('selInfo').textContent='已选 '+state.selected.size+' 个 / 共 '+visibleVideos().length+' 条';
+  const running=!!state.job?.running;
+  $('startBatch').disabled=!state.selected.size||running||state.listing||!state.up;
+  $('startBatch').title=state.listing?'等待投稿列表拉取完成':(running?'已有批量任务在运行':'按当前勾选开始批量生成');
+  $('retryFailed').disabled=!(state.job&&state.job.counts&&state.job.counts.failed)||running;
+  $('cancelJob').disabled=!running;
+  const info=state.listingInfo||{};
+  $('resumeList').disabled=!state.up||state.listing||!info.total||(info.fetched||0)>=(info.total||0);
+}
+$('filter').oninput=()=>{state.filter=$('filter').value;renderVideos();};
+$('sort').onchange=()=>{state.sort=$('sort').value;if(state.videos.length)renderVideos();};
+$('reload').onclick=()=>{if(state.up)loadVideos();};
+$('resumeList').onclick=async()=>{
+  if(!state.up)return;
+  try{
+    await api('/api/bili/videos',{mid:state.up.mid,order:state.sort,resume:true});
+    state.listing=true;clearInterval(state.listPoll);
+    state.listPoll=setInterval(pollListing,900);pollListing();
+  }catch(error){toast(error.message);}
+};
+$('selectAll').onclick=()=>{for(const video of visibleVideos())state.selected.add(video.bvid);renderVideos();};
+$('invert').onclick=()=>{for(const video of visibleVideos()){if(state.selected.has(video.bvid))state.selected.delete(video.bvid);else state.selected.add(video.bvid);}renderVideos();};
+$('clearSel').onclick=()=>{state.selected.clear();renderVideos();};
+
+/* ---------- 03 批量任务 ---------- */
+$('startBatch').onclick=async()=>{
+  if(!state.up||!state.selected.size)return;
+  const chosen=state.videos.filter(video=>state.selected.has(video.bvid));
+  if(!chosen.length){toast('请重新拉取列表后再选择');return;}
+  $('startBatch').disabled=true;
+  try{
+    await api('/api/batch',{up:state.up,videos:chosen,order:state.sort});
+    toast('已加入队列：'+chosen.length+' 个视频');
+    startPolling();
+  }catch(error){toast(error.message);}
+  finally{refreshButtons();}
+};
+$('retryFailed').onclick=async()=>{
+  if(!state.up)return;
+  try{await api('/api/batch/'+state.up.mid+'/retry',{});toast('已重新排队失败任务');startPolling();}
+  catch(error){toast(error.message);}
+};
+$('cancelJob').onclick=async()=>{
+  if(!state.up)return;
+  try{const result=await api('/api/batch/'+state.up.mid+'/cancel',{});toast(result.message);}
+  catch(error){toast(error.message);}
+};
+async function loadJob(){
+  if(!state.up)return;
+  try{
+    const job=await api('/api/batch/'+state.up.mid);
+    state.job=job&&job.exists!==false?job:null;
+    renderJob();
+    if(job&&job.running)startPolling();
+  }catch{/* 还没有任务记录 */ state.job=null;renderJob();}
+}
+function startPolling(){
+  clearInterval(state.poll);
+  state.poll=setInterval(async()=>{
+    try{
+      const job=await api('/api/batch/'+state.up.mid);
+      state.job=job&&job.exists!==false?job:null;renderJob();
+      if(!job||!job.running){clearInterval(state.poll);renderVideos();}
+    }catch(error){clearInterval(state.poll);toast(error.message);}
+  },2000);
+  loadJobNow();
+}
+async function loadJobNow(){
+  if(!state.up)return;
+  try{const job=await api('/api/batch/'+state.up.mid);state.job=job&&job.exists!==false?job:null;renderJob();renderVideos();}catch{}
+}
+function renderJob(){
+  const job=state.job;
+  if(!job){
+    $('progressText').textContent='还没有批量任务';
+    $('progressCount').textContent='0 / 0';$('bar').style.width='0';
+    $('counts').textContent='';$('logs').textContent='';$('jobItems').replaceChildren();
+    $('jobState').textContent='空闲';$('outputInfo').textContent='';refreshButtons();return;
+  }
+  const counts=job.counts||{};
+  const total=job.items.length;
+  const processed=(counts.done||0)+(counts.failed||0);
+  const activeCount=(counts.fetching||0)+(counts.generating||0);
+  $('progressText').textContent=job.running?('正在处理：提取 '+(counts.fetching||0)+' · 生成 '+(counts.generating||0)+' · 待处理 '+(counts.pending||0)):(counts.failed?'批量任务已结束（有失败项，可重试）':'批量任务已完成');
+  $('progressCount').textContent=processed+' / '+total;
+  $('bar').style.width=(total?Math.round(processed/total*100):0)+'%';
+  $('counts').innerHTML=['已完成 '+(counts.done||0),'失败 '+(counts.failed||0),'待处理 '+(counts.pending||0),'提取中 '+(counts.fetching||0),'生成中 '+(counts.generating||0)].map(text=>'<span>'+esc(text)+'</span>').join('');
+  $('jobState').textContent=job.running?'运行中':'已结束';
+  $('outputInfo').textContent=job.outputRelative?('输出目录：'+job.outputRelative+'（'+activeCount+' 个进行中）'):'';
+  $('logs').textContent=(job.logs||[]).slice(-6).map(entry=>new Date(entry.time).toLocaleTimeString('zh-CN')+'  '+entry.message).join('\n');
+  const items=(job.items||[]).slice().sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
+  const head='<table><thead><tr><th>状态</th><th>标题</th><th>BV 号</th><th>尝试</th><th>笔记 / 错误</th></tr></thead><tbody>';
+  const rows=items.slice(0,200).map(item=>{
+    const attempts=item.attempts?(item.attempts.fetch||0)+(item.attempts.generate||0):0;
+    const detail=item.status==='done'
+      ?(item.noteFile?'<span class="mono">'+esc(item.noteFile)+'</span>':'已完成')
+      :(item.error?esc(item.error):esc(item.message||''));
+    return '<tr><td>'+statusChip(item.status,item.message||item.error)+'</td>'
+      +'<td class="title"><a href="https://www.bilibili.com/video/'+esc(item.bvid)+'" target="_blank" rel="noreferrer">'+esc(item.noteTitle||item.title||item.bvid)+'</a></td>'
+      +'<td class="mono">'+esc(item.bvid)+'</td><td class="num">'+attempts+'</td>'
+      +'<td style="max-width:420px;color:#61758a">'+detail+'</td></tr>';
+  }).join('');
+  $('jobItems').innerHTML=head+rows+'</tbody></table>';
+  refreshButtons();
+}
+
+/* ---------- 04 设置 ---------- */
+async function loadConfig(){
+  try{
+    const config=await api('/api/bili/config');
+    $('cfgState').textContent=config.hasCookie?'Cookie 已配置':'未配置 Cookie';
+    $('cookieState').textContent=config.hasCookie?('当前 Cookie：'+config.cookieMask+'（来源：'+config.cookieSource+'）'):'未配置 Cookie（匿名请求更容易被 -412 拦截）。';
+    $('runtimeInfo').innerHTML='提取并发 <b>'+config.fetchConcurrency+'</b> · 生成并发 <b>'+config.generateConcurrency+'</b> · 重试 <b>'+config.retries+'</b> 次<br>'
+      +'请求间隔 '+config.fetchGap[0]+'–'+config.fetchGap[1]+' ms · 最多翻页 '+config.maxPages+'<br>'
+      +'输出目录 <span class="mono">'+esc(config.outputRoot)+'</span>';
+  }catch(error){$('cfgState').textContent='读取失败';}
+}
+$('saveCookie').onclick=async()=>{
+  const cookie=$('cookie').value.trim();
+  if(!cookie){toast('请先填写 Cookie');return;}
+  try{
+    const result=await api('/api/bili/cookie',{cookie,persist:$('persist').checked});
+    toast(result.persisted?'Cookie 已保存到本机配置文件':'Cookie 仅本次运行有效');
+    $('cookie').value='';loadConfig();
+  }catch(error){toast(error.message);}
+};
+
+(async()=>{
+  loadConfig();
+  try{await api('/api/health');}catch{$('connection').textContent='服务连接失败';}
+  refreshButtons();
+})();
+</script></body></html>
