@@ -44,7 +44,7 @@ async function watchBili(){
 }
 function setWatch(enabled){
   if(process.send){process.send({type:'watch',enabled});if(enabled&&!watchTimer){watchBili();watchTimer=setInterval(watchBili,5000);}else if(!enabled){clearInterval(watchTimer);watchTimer=null;wasBili=false;}return;}
-  const startup=path.join(process.env.APPDATA,'Microsoft/Windows/Start Menu/Programs/Startup/BiliNotes.vbs');
+  const startup=path.join(process.env.APPDATA,'Microsoft/Windows/Start Menu/Programs/Startup/NoteScribe.vbs');
   if(enabled){
     const script='Set s=CreateObject("WScript.Shell")\r\ns.Run """'+process.execPath.replace(/"/g,'""')+'"" ""'+path.join(C.ROOT,'server.cjs')+'"" --watch", 0, False\r\n';
     fs.writeFileSync(startup,script);if(!watchTimer){watchBili();watchTimer=setInterval(watchBili,5000);}
