@@ -2,8 +2,8 @@ const {app,BrowserWindow,Menu,Tray,nativeImage,shell,dialog}=require('electron')
 const {spawn}=require('node:child_process');
 const path=require('node:path');
 const fs=require('node:fs');
-app.setName('BiliNotes');
-app.setPath('userData',path.join(app.getPath('appData'),'BiliNotes'));
+app.setName('NoteScribe');
+app.setPath('userData',path.join(app.getPath('appData'),'NoteScribe'));
 const PORT=49654,BASE=`http://127.0.0.1:${PORT}`;
 let win,server,tray,ready=false,quitting=false,watch=false;
 const testMode=process.argv.includes('--smoke-test');
@@ -17,11 +17,11 @@ else{
  app.on('before-quit',()=>{quitting=true;if(server?.pid){spawn('taskkill.exe',['/PID',String(server.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});server.disconnect?.();}});
  app.whenReady().then(start).catch(fail);
 }
-function fail(e){dialog.showErrorBox('BiliNotes 启动失败',String(e.message||e));app.quit();}
+function fail(e){dialog.showErrorBox('NoteScribe 启动失败',String(e.message||e));app.quit();}
 function openWindow(){
  if(quitting)return;
  if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.show();win.focus();return;}
- win=new BrowserWindow({width:1380,height:940,minWidth:1050,minHeight:700,title:'BiliNotes · 视频学习笔记',backgroundColor:'#f4f7fb',autoHideMenuBar:true,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
+ win=new BrowserWindow({width:1380,height:940,minWidth:1050,minHeight:700,title:'NoteScribe · 视频学习笔记',backgroundColor:'#f4f7fb',autoHideMenuBar:true,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
  win.webContents.setWindowOpenHandler(({url})=>{if(/^https?:\/\//.test(url))shell.openExternal(url);return {action:'deny'};});
  win.webContents.on('will-navigate',(event,url)=>{if(new URL(url).origin!==BASE){event.preventDefault();if(/^https?:\/\//.test(url))shell.openExternal(url);}});
  win.webContents.session.on('will-download',(_event,item)=>item.setSaveDialogOptions({title:'保存学习笔记'}));
@@ -39,8 +39,8 @@ async function start(){
  // A release never inherits a developer's API key. Keys are entered by the user in the UI.
  delete env.DEEPSEEK_API_KEY;delete env.BILI_REPLY_API_KEY;
  const pixels=Buffer.alloc(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const white=x>=8&&x<24&&y>=6&&y<27;const line=x>=11&&x<21&&[11,12,16,17,21,22].includes(y);const i=(y*32+x)*4;pixels[i]=white&&!line?255:148;pixels[i+1]=white&&!line?255:91;pixels[i+2]=white&&!line?255:40;pixels[i+3]=255;}
- tray=new Tray(nativeImage.createFromBitmap(pixels,{width:32,height:32}));tray.setToolTip('BiliNotes · 视频学习笔记');
- tray.setContextMenu(Menu.buildFromTemplate([{label:'打开 BiliNotes',click:()=>ready&&openWindow()},{label:'退出 BiliNotes',click:()=>app.quit()}]));tray.on('double-click',()=>ready&&openWindow());
+ tray=new Tray(nativeImage.createFromBitmap(pixels,{width:32,height:32}));tray.setToolTip('NoteScribe · 视频学习笔记');
+ tray.setContextMenu(Menu.buildFromTemplate([{label:'打开 NoteScribe',click:()=>ready&&openWindow()},{label:'退出 NoteScribe',click:()=>app.quit()}]));tray.on('double-click',()=>ready&&openWindow());
  server=spawn(node,[path.join(__dirname,'server.cjs')],{cwd:data,windowsHide:true,env,stdio:['ignore','ignore','pipe','ipc']});
  let errorText='';server.stderr.on('data',b=>{errorText=(errorText+b.toString()).slice(-1000);});
  const timeout=setTimeout(()=>fail(Error('启动超时，请重新打开。')),45000);

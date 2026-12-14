@@ -79,7 +79,7 @@ test('Markdown 覆盖标题、元数据、编号章节、语义面板、公式�
   assert.match(text,/a -->\|"下一步"\| b/);
   assert.match(text,/## 总结/);
   assert.match(text,/## Key Takeaways/);
-  assert.match(text,/\*由 BiliNotes 批量生成/);
+  assert.match(text,/\*由 NoteScribe 生成/);
   // 段内单换行保留为可见换行，空行分段
   assert.match(text,/第一段正文。\n\n第二段正文。/);
 });

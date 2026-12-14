@@ -1,4 +1,4 @@
-param([switch]$Focus, [switch]$Count, [switch]$Details, [switch]$Close, [string]$Title = 'BiliNotes')
+﻿param([switch]$Focus, [switch]$Count, [switch]$Details, [switch]$Close, [string]$Title = 'NoteScribe')
 Add-Type -TypeDefinition @'
 using System;
 using System.Text;

@@ -1,0 +1,222 @@
+﻿<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>NoteScribe · 网页文章笔记</title>
+<style>
+:root{--ink:#192c3e;--muted:#7b8895;--blue:#285b94;--line:#e3e8ec;--bg:#f4f6f8;--green:#2f7d5b;--red:#b4433c}
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 "Microsoft YaHei UI","Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.app{min-height:100vh;display:grid;grid-template-columns:214px 1fr}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:30px 22px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font-size:25px;font-weight:750;letter-spacing:-1px}.brand b{color:var(--blue)}
+.tagline{font-size:11px;color:var(--muted);letter-spacing:2px;margin:2px 0 44px}
+.nav{display:block;text-decoration:none;padding:11px 14px;border-radius:9px;font-weight:600;color:var(--blue);border:1px solid #dbe6f2;margin-bottom:6px}
+.nav.active{background:#edf3fa;border-color:#edf3fa}
+.side-label{font-size:10px;letter-spacing:1.5px;color:#98a2b0;margin:28px 0 12px}
+.side-note{font-size:11px;color:#6a7886;line-height:1.7;border-top:1px solid var(--line);padding-top:16px;margin-top:auto}
+.workspace{padding:28px 36px 60px;max-width:1560px;width:100%;margin:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:26px}
+.breadcrumb{font-size:12px;color:#8a96a3}.breadcrumb strong{color:#435669;font-weight:500;margin-left:9px}
+.pill{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:20px;background:#fff;padding:5px 12px;font-size:11px;color:#61768a}
+.dot{width:6px;height:6px;border-radius:50%;background:#609b7b}
+.hero{display:flex;align-items:end;justify-content:space-between;margin-bottom:22px}
+.eyebrow{font-size:10px;color:var(--blue);letter-spacing:2px;font-weight:700}
+.hero h1{font-size:30px;line-height:1.25;margin:6px 0 8px;font-weight:750;letter-spacing:-.5px}
+.description{color:#657585;font-size:13px;max-width:660px}
+.hero-number{font-size:58px;font-weight:800;color:#eef2f6;letter-spacing:-3px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:20px;overflow:hidden}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card-head h2{font-size:14px;margin:0;font-weight:700}
+.card-body{padding:18px 20px}
+.caption{font-size:10px;letter-spacing:1px;color:#9aa7b3}
+.field{display:block;font-size:12px;color:#5c6b7a;margin:0 0 6px}
+.input{width:100%;border:1px solid #d9e1e8;border-radius:9px;padding:10px 12px;background:#fbfcfd;color:var(--ink)}
+.input:focus{outline:2px solid #cfe0f2;border-color:#a9c6e2}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.primary{border:0;border-radius:9px;background:var(--blue);color:#fff;padding:11px 20px;font-weight:650}
+.primary:hover{background:#1f4a7a}
+.secondary{border:1px solid #d9e1e8;border-radius:9px;background:#fff;color:#3f556b;padding:8px 14px}
+.secondary:hover{border-color:#b9cbdd}
+.help{font-size:11px;color:#8b98a5;margin-top:7px}
+.track{height:7px;border-radius:6px;background:#eef2f6;overflow:hidden}
+.track>div{height:100%;background:var(--blue);width:0;transition:width .3s}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:#54667a;margin-bottom:8px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.step{font-size:10.5px;color:#93a1af;border:1px solid #e4e9ee;border-radius:20px;padding:3px 9px;background:#fafbfc}
+.step.on{color:var(--blue);border-color:#cfe0f2;background:#f2f7fc}
+.step.done{color:var(--green);border-color:#cde9d9;background:#f1faf5}
+.logs{margin:12px 0 0;padding:10px 12px;background:#f7f9fb;border-radius:8px;font-size:11px;color:#61758a;max-height:130px;overflow:auto;white-space:pre-wrap;font-family:Consolas,"Courier New",monospace}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10px;letter-spacing:.5px;color:#9aa7b3;font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #f1f4f7;vertical-align:middle}
+tr:hover td{background:#fafcfe}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:11.5px;color:#5d6f80}
+td.title a{color:var(--ink);text-decoration:none}td.title a:hover{color:var(--blue);text-decoration:underline}
+.empty{padding:24px;text-align:center;color:#9aa7b3;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#192c3e;color:#fff;padding:11px 18px;border-radius:9px;font-size:12.5px;display:none;max-width:80vw;z-index:20}
+.preview{width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:12px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.hero-number{display:none}}
+</style></head><body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">Note<b>Scribe</b><span style="font-size:11px;color:#a0adba;margin-left:4px"> β</span></div>
+  <div class="tagline">READ. THINK. KEEP.</div>
+  <a class="nav" href="/">▤ &nbsp; 视频笔记</a>
+  <a class="nav" href="/batch">⇄ &nbsp; UP 主批量</a>
+  <a class="nav" href="/repo">⌥ &nbsp; GitHub 项目</a>
+  <a class="nav active" href="/web">◫ &nbsp; 网页文章</a>
+  <div class="side-label">WEB WORKFLOW</div>
+  <div style="font-size:12px;color:#67788a;line-height:1.9">① 粘贴文章链接<br>② 抽取正文与结构<br>③ 生成学习笔记</div>
+  <div class="side-note">笔记保存在项目 <span class="mono">output/web/</span>，每个站点一份 <span class="mono">INDEX.md</span>。</div>
+</aside>
+<main class="workspace">
+  <div class="topbar">
+    <div class="breadcrumb">工作空间 <strong>/ &nbsp; 网页文章笔记</strong></div>
+    <div class="pill"><i class="dot"></i><span id="connection">本机服务</span></div>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow">FROM ARTICLE TO UNDERSTANDING</div>
+      <h1>把一篇长文，读成一份笔记。</h1>
+      <div class="description">输入技术博客或文档链接，抽取正文、标题层级与代码片段，生成可复习的文章笔记（含"依据：小节"溯源）。</div>
+    </div>
+    <div class="hero-number">04</div>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>01 &nbsp; 选择文章</h2><span class="caption" id="pageState">等待输入</span></div>
+    <div class="card-body">
+      <label class="field" for="pageUrl">文章地址</label>
+      <div class="row">
+        <input class="input" id="pageUrl" style="flex:1;min-width:280px" placeholder="https://javaguide.cn/database/mysql/innodb-implementation-of-mvcc.html" autocomplete="off">
+        <button class="primary" id="startPage">生成文章笔记</button>
+      </div>
+      <div class="help">只抓取一次页面（不爬站内链接），正文上限 16 万字符；需要登录或纯前端渲染的页面可能抓不到正文。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>02 &nbsp; 生成进度</h2><span class="caption" id="jobState">空闲</span></div>
+    <div class="card-body">
+      <div class="progress-label"><span id="progressText">还没有任务</span><span id="progressCount">0 / 4</span></div>
+      <div class="track"><div id="bar"></div></div>
+      <div class="steps" id="steps"></div>
+      <div class="logs" id="logs"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>03 &nbsp; 笔记</h2>
+      <div style="display:flex;gap:6px">
+        <button class="secondary" id="refreshNotes">刷新</button>
+        <button class="secondary" id="downloadMd" disabled>Markdown ↓</button>
+        <button class="secondary" id="exportPdf" disabled>PDF ↓</button>
+        <button class="secondary" id="exportWord" disabled>Word ↓</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="noteList"><div class="empty">还没有生成过文章笔记。</div></div>
+      <div id="previewWrap" style="display:none"><iframe class="preview" id="preview" title="文章笔记预览"></iframe></div>
+    </div>
+  </section>
+</main></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STEPS=['抓取网页','抽取正文','生成笔记','保存'];
+let currentNote=null,pollTimer=null;
+
+function toast(text){$('toast').textContent=text;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',6000);}
+async function api(route,data){
+  const options=data?{method:'POST',headers:{'Content-Type':'application/json','X-BiliNotes':'1'},body:JSON.stringify(data)}:{};
+  const r=await fetch(route,options);
+  const j=await r.json().catch(()=>({error:'返回内容无法解析'}));
+  if(!r.ok)throw Error(j.error||('请求失败 '+r.status));
+  return j;
+}
+function renderSteps(step,status){
+  $('steps').innerHTML=STEPS.map((label,index)=>{
+    const n=index+1;
+    const cls=status==='done'?'done':(n<step?'done':(n===step?'on':''));
+    return '<span class="step '+cls+'">'+n+'. '+esc(label)+'</span>';
+  }).join('');
+}
+function renderProgress(job){
+  if(!job){$('progressText').textContent='还没有任务';$('progressCount').textContent='0 / 4';$('bar').style.width='0';renderSteps(0,'');$('jobState').textContent='空闲';return;}
+  const step=job.step||1;
+  $('progressText').textContent=(job.status==='error'?'失败：':'')+job.message;
+  $('progressText').style.color=job.status==='error'?'#b4433c':'';
+  $('progressCount').textContent=step+' / 4';
+  $('bar').style.width=(job.status==='done'?100:Math.round(step/4*100))+'%';
+  renderSteps(step,job.status==='done'?'done':'');
+  $('jobState').textContent=job.status==='running'?'运行中':job.status==='done'?'已完成':'失败';
+  $('logs').textContent=(job.logs||[]).slice(-8).map(entry=>new Date(entry.time).toLocaleTimeString('zh-CN')+'  '+entry.message).join('\n');
+}
+async function startPage(){
+  const url=$('pageUrl').value.trim();
+  if(!url){toast('请先填写文章地址');return;}
+  $('startPage').disabled=true;currentNote=null;
+  for(const id of ['downloadMd','exportPdf','exportWord'])$(id).disabled=true;
+  renderProgress({status:'running',step:1,message:'正在提交任务…',logs:[]});
+  try{
+    const job=await api('/api/web/jobs',{url});
+    pollJob(job.id);
+  }catch(error){toast(error.message);renderProgress(null);}
+  finally{$('startPage').disabled=false;}
+}
+function pollJob(id){
+  clearInterval(pollTimer);
+  const tick=async()=>{
+    try{
+      const job=await api('/api/web/jobs/'+id);
+      renderProgress(job);
+      if(job.status!=='running'){
+        clearInterval(pollTimer);
+        if(job.status==='done'){
+          toast('笔记已生成');
+          await loadNotes();
+          if(job.result&&job.result.id)showPreview(job.result.id);
+        }
+      }
+    }catch(error){clearInterval(pollTimer);toast(error.message);}
+  };
+  tick();pollTimer=setInterval(tick,1200);
+}
+async function loadNotes(){
+  try{
+    const notes=await api('/api/web/notes');
+    if(!notes.length){$('noteList').innerHTML='<div class="empty">还没有生成过文章笔记。</div>';return;}
+    const rows=notes.slice(0,40).map(note=>{
+      const date=new Date(note.createdAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+      return '<tr>'
+        +'<td class="title"><a href="#" data-preview="'+esc(note.id)+'">'+esc(note.title)+'</a></td>'
+        +'<td class="mono">'+esc(note.host)+'</td>'
+        +'<td>'+esc(date)+'</td>'
+        +'<td class="mono">'+esc(Math.round((note.chars||0)/1000))+'k 字符</td>'
+        +'<td><button class="secondary" data-md="'+esc(note.id)+'">Markdown</button></td></tr>';
+    }).join('');
+    $('noteList').innerHTML='<table><thead><tr><th>标题</th><th>站点</th><th>生成时间</th><th>正文</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+    for(const link of document.querySelectorAll('[data-preview]'))link.onclick=event=>{event.preventDefault();showPreview(link.dataset.preview);};
+    for(const button of document.querySelectorAll('[data-md]'))button.onclick=()=>download(button.dataset.md);
+  }catch(error){toast(error.message);}
+}
+function showPreview(id){
+  currentNote=id;$('previewWrap').style.display='block';
+  $('preview').src='/api/web/notes/'+id+'/preview?t='+Date.now();
+  for(const button of ['downloadMd','exportPdf','exportWord'])$(button).disabled=false;
+  $('previewWrap').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function download(id){const a=document.createElement('a');a.href='/api/web/notes/'+id+'/markdown';a.download='';a.click();}
+function exportNote(id,format){const a=document.createElement('a');a.href='/api/web/notes/'+id+'/export.'+format;a.download='';a.click();}
+$('startPage').onclick=startPage;
+$('downloadMd').onclick=()=>{if(currentNote)download(currentNote);};
+$('exportPdf').onclick=()=>{if(currentNote)exportNote(currentNote,'pdf');};
+$('exportWord').onclick=()=>{if(currentNote)exportNote(currentNote,'docx');};
+$('refreshNotes').onclick=()=>loadNotes().catch(error=>toast(error.message));
+(async()=>{
+  renderSteps(0,'');
+  loadNotes();
+  try{await api('/api/health');}catch{$('connection').textContent='服务连接失败';}
+})();
+</script></body></html>

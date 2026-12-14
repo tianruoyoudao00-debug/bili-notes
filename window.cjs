@@ -5,7 +5,7 @@ const C=require('./core.cjs');
 function createWindowManager({probe,launch,clock=Date.now,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
   // 端口和窗口标题前缀都与旧版区分，避免两个 BiliNotes 互相当成自己的窗口。
   const base=process.env.BILINOTES_APP_BASE||`http://127.0.0.1:${process.env.BILINOTES_PORT||49655}`;
-  const titlePrefix=process.env.BILINOTES_WINDOW_TITLE||'BiliNotes Batch';
+  const titlePrefix=process.env.BILINOTES_WINDOW_TITLE||'NoteScribe';
   let opening=null,lastLaunch=-Infinity,observed=false;
   probe=probe|| (async focus=>{
     const args=['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(__dirname,'window.ps1'),'-Title',titlePrefix];

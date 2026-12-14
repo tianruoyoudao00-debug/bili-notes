@@ -6,6 +6,7 @@ const P=require('./note-pipeline.cjs');
 const biliConfig=require('./bili-config.cjs');
 const {createBatchService}=require('./batch.cjs');
 const {createRepoService}=require('./repo-pipeline.cjs');
+const {createWebService,normalizeUrl}=require('./web-pipeline.cjs');
 const {parseRepoInput}=require('./github.cjs');
 const {redactSecrets}=require('./security.cjs');
 const {createWindowManager}=require('./window.cjs');
@@ -17,6 +18,7 @@ let sessionCookie='';
 let repoSessionToken='';
 const batch=createBatchService({dataDir:C.DATA,outputRoot:process.env.BILINOTES_OUTPUT,log:()=>{}});
 const repo=createRepoService({dataDir:C.DATA,outputRoot:process.env.BILINOTES_OUTPUT,log:()=>{}});
+const web=createWebService({dataDir:C.DATA,outputRoot:process.env.BILINOTES_OUTPUT,log:()=>{}});
 function githubToken(){
   if(repoSessionToken)return {token:repoSessionToken,source:'session'};
   if(process.env.GITHUB_TOKEN)return {token:process.env.GITHUB_TOKEN,source:'env:GITHUB_TOKEN'};
@@ -88,6 +90,17 @@ function regenerationSource(id){
 async function pdfBuffer(note){
   const browser=await chromium.launch(require('./environment.cjs').browserOptions());
   try{const page=await browser.newPage();await page.goto(BASE+'/blank');await page.setContent(C.noteHTML(note),{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);return await page.pdf({format:'A4',printBackground:true,displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:'<div style="width:100%;text-align:center;font-size:9px"><span class="pageNumber"></span></div>',preferCSSPageSize:true});}finally{await browser.close();}
+}
+// 仓库笔记 / 网页笔记共用：从 note.json 渲染 PDF 或 Word
+async function sendNoteExport(res,noteJsonPath,title,format){
+  const note=JSON.parse(fs.readFileSync(noteJsonPath,'utf8'));
+  const data=format==='pdf'?await pdfBuffer(note):await C.wordBuffer(note);
+  const name=`${String(title||'note').replace(/[\\/:*?"<>|]/g,' ').slice(0,60)}.${format}`;
+  res.writeHead(200,{
+    'Content-Type':format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(name)}`
+  });
+  res.end(data);
 }
 async function handler(req,res){
  try{
@@ -210,19 +223,46 @@ async function handler(req,res){
   if(repoExport&&req.method==='GET'){
     const [,id,format]=repoExport;
     const record=repo.noteFor(id);
-    const note=JSON.parse(fs.readFileSync(record.noteJsonPath,'utf8'));
-    const data=format==='pdf'?await pdfBuffer(note):await C.wordBuffer(note);
-    const name=`${String(record.title||'repo-note').replace(/[\\/:*?"<>|]/g,' ').slice(0,60)}.${format}`;
-    res.writeHead(200,{
-      'Content-Type':format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(name)}`
-    });
-    return res.end(data);
+    return sendNoteExport(res,record.noteJsonPath,record.title,format);
   }
   const repoNote=route.match(/^\/api\/repo\/notes\/([a-f0-9-]{36})(?:\/(preview|markdown))?$/);
   if(repoNote&&req.method==='GET'){
     const [,id,kind]=repoNote;
     const record=repo.noteFor(id);
+    if(kind==='preview'){
+      const note=JSON.parse(fs.readFileSync(record.noteJsonPath,'utf8'));
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      return res.end(C.noteHTML(note));
+    }
+    if(kind==='markdown'){
+      res.writeHead(200,{'Content-Type':'text/markdown; charset=utf-8','Content-Disposition':`attachment; filename="${encodeURIComponent(path.basename(record.notePath))}"`});
+      return res.end(fs.readFileSync(record.notePath));
+    }
+    return json(res,{...record,exists:fs.existsSync(record.notePath)});
+  }
+  if(route==='/api/web/jobs'&&req.method==='POST'){
+    const b=await body(req);
+    normalizeUrl(b.url);
+    if(config.provider==='deepseek'&&!apiKey)throw Error('请先在模型设置填写 API Key');
+    return json(res,web.start({url:b.url,settings:{...config},key:apiKey}),202);
+  }
+  if(route==='/api/web/jobs'&&req.method==='GET')return json(res,{running:web.running()});
+  const webJob=route.match(/^\/api\/web\/jobs\/([a-f0-9-]{36})$/);
+  if(webJob&&req.method==='GET'){
+    const state=web.get(webJob[1]);
+    return state?json(res,state):json(res,{error:'任务不存在'},404);
+  }
+  if(route==='/api/web/notes'&&req.method==='GET')return json(res,web.list());
+  const webExport=route.match(/^\/api\/web\/notes\/([a-f0-9-]{36})\/export\.(pdf|docx)$/);
+  if(webExport&&req.method==='GET'){
+    const [,id,format]=webExport;
+    const record=web.noteFor(id);
+    return sendNoteExport(res,record.noteJsonPath,record.title,format);
+  }
+  const webNote=route.match(/^\/api\/web\/notes\/([a-f0-9-]{36})(?:\/(preview|markdown))?$/);
+  if(webNote&&req.method==='GET'){
+    const [,id,kind]=webNote;
+    const record=web.noteFor(id);
     if(kind==='preview'){
       const note=JSON.parse(fs.readFileSync(record.noteJsonPath,'utf8'));
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
@@ -263,6 +303,7 @@ async function handler(req,res){
   if(route==='/')file=path.join(C.ROOT,'ui.html');
   else if(route==='/batch')file=path.join(C.ROOT,'batch.html');
   else if(route==='/repo')file=path.join(C.ROOT,'repo.html');
+  else if(route==='/web')file=path.join(C.ROOT,'web.html');
   else if(route==='/input.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return fs.createReadStream(path.join(C.ROOT,'input.cjs')).pipe(res);}
   else if(route==='/blank'){res.writeHead(200,{'Content-Type':'text/html'});return res.end('<html></html>');}
   else if(route.startsWith('/katex/fonts/')&&/^\/katex\/fonts\/[\w.-]+$/.test(route))file=path.join(C.ROOT,'node_modules/katex/dist/fonts',path.basename(route));
@@ -284,7 +325,7 @@ if(require.main===module){
    // Only the instance owning the port migrates old caches; duplicate launchers only activate it.
    for(const job of jobs.values()){try{const n=noteFor(job.id);C.cleanupTask(path.join(C.DATA,job.id),!!n.settings?.keepVideo);}catch(e){job.message+='；缓存清理未完成：'+e.message;}}
    try{batch.init();}catch(e){console.error('批量任务状态恢复失败：'+e.message);}
-   console.log(`BiliNotes ready: ${BASE}`);
+   console.log(`NoteScribe ready: ${BASE}`);
    if(process.send){process.send({type:'ready',watch:!!config.watch});setWatch(!!config.watch);}
    if(process.argv.includes('--open'))openApp({focus:true}).catch(e=>console.error(e.message));
    if(config.watch||process.argv.includes('--watch'))setWatch(true);

@@ -158,7 +158,7 @@ function noteMarkdown(note,extra={}){
   if(summary.length)lines.push('## 总结','',...summary.map(item=>`- ${paragraph(item)}`),'');
   const takeaways=Array.isArray(note?.takeaways)?note.takeaways.filter(Boolean):[];
   if(takeaways.length)lines.push('## Key Takeaways','',...takeaways.map(item=>`- ${paragraph(item)}`),'');
-  lines.push('---','',`*由 BiliNotes 批量生成 · ${formatDate(Date.now()/1000,{withTime:true})}*`,'');
+  lines.push('---','',`*由 NoteScribe 生成 · ${formatDate(Date.now()/1000,{withTime:true})}*`,'');
   return lines.join('\n').replace(/\n{3,}/g,'\n\n');
 }
 

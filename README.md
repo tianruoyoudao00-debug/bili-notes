@@ -1,12 +1,14 @@
-# BiliNotes
+# NoteScribe
 
-面向 Windows 的本地视频学习笔记助手。输入 B站 BV 号、B站链接或 YouTube 链接，将字幕、转录和抽样画面整理为可预览、可打印的学习笔记。
+面向 Windows 的本地「内容 → 学习笔记」工作台：一段视频、一个 UP 主的整批投稿、一个 GitHub 仓库、一篇网页长文，都能整理成可预览、可打印、可导出的结构化笔记。
+
+> 前身是只做 B站的 BiliNotes；加入 UP 主批量、GitHub 仓库、网页文章后改名为 NoteScribe。环境变量前缀仍沿用 `BILINOTES_*`，旧配置和启动脚本无需改动。
 
 ## 功能
 
 - 自动识别 B站、b23.tv、YouTube、youtu.be 和 Shorts 单个视频链接。
 - 读取字幕；无字幕时可使用本地 Whisper 或 DeepSeek 语音转录。
-- 使用本机已登录的 Codex CLI，或独立配置自己的 DeepSeek API Key。
+- 使用本机已登录的 Codex CLI、DeepSeek API，或学校 SoCLaaS 网关。
 - 支持中文、英文、中英双语，以及详略、字号、字体和排版设置。
 - 英文关键词加粗；按内容需要生成架构图、流程图。
 - 导出 PDF 和 Word；Word 正文与图注可编辑，公式和图示以图像嵌入。
@@ -15,20 +17,21 @@
 - 可选随 B站客户端启动，并复用已有窗口。
 - **UP 主批量**：输入昵称或 UID，勾选多条投稿，两阶段受控并行批量生成，支持断点续传与重试失败项。
 - **GitHub 项目笔记**：输入仓库地址，抓取目录结构与关键文件，生成项目定位、架构、运行方式与阅读顺序。
+- **网页文章笔记**：输入文章链接，抽取正文/标题层级/代码块，生成带「依据：小节」溯源的学习笔记。
 
 ## 首次使用
 
 ### Windows 安装包（推荐）
 
-1. 在 [GitHub Releases](https://github.com/tianruoyoudao00-debug/bili-notes/releases/latest) 下载 `BiliNotes-Setup-版本号-Windows-x64.exe`，按提示安装。
+1. 在 [GitHub Releases](https://github.com/tianruoyoudao00-debug/bili-notes/releases/latest) 下载 `NoteScribe-Setup-版本号-Windows-x64.exe`，按提示安装。
 2. 选择 **Codex → 登录 Codex**，在浏览器登录自己的 Codex / ChatGPT 账号；或选择 **DeepSeek** 并填写自己的 API Key。
 3. 输入 BV 号或视频链接，点击生成。
 
 安装包包含界面、Node.js、Chromium、Codex、yt-dlp、FFmpeg、本地 Whisper 和多语言模型。无需另外安装 Python、Node.js、浏览器或命令行工具，也无需安装 Microsoft Word 即可导出 Word 文档。需要 Windows 10/11 64 位、能访问视频及所选模型服务的网络，以及可用的模型账号或 Key；本应用不提供模型额度。
 
-关闭窗口后保留在系统托盘，再次双击快捷方式会恢复同一个窗口。右键托盘图标选择“退出 BiliNotes”可完全退出。“随 B站启动”会在登录 Windows 后后台等待 B站客户端。
+关闭窗口后保留在系统托盘，再次双击快捷方式会恢复同一个窗口。右键托盘图标选择“退出 NoteScribe”可完全退出。“随 B站启动”会在登录 Windows 后后台等待 B站客户端。
 
-笔记与转录保存在 `%APPDATA%/BiliNotes/data/`，更新应用不会覆盖它们。API Key 只在本次运行内存中保留，Codex 使用自己的标准认证目录。安装包不携带维护者的登录信息、Key 或笔记。
+笔记与转录保存在 `%APPDATA%/NoteScribe/data/`，更新应用不会覆盖它们。API Key 只在本次运行内存中保留，Codex 使用自己的标准认证目录。安装包不携带维护者的登录信息、Key 或笔记。
 
 当前安装包未作商业代码签名，Windows 首次运行可能显示发布者验证提示。
 
@@ -52,7 +55,7 @@
 
 源码版关闭窗口不会结束后台；完全退出可双击 `停止笔记助手.cmd`。排查源码版启动问题可双击 `启动并显示错误.cmd`。
 
-本版默认监听 **49655**（安装版为 49654，旧版 BiliNotes 为 49653），窗口标题以 `BiliNotes Batch` 开头。因此它可以和之前那份 BiliNotes 同时打开，两个应用不会把对方的窗口当成自己的；端口可用 `BILINOTES_PORT` 覆盖，窗口标题前缀可用 `BILINOTES_WINDOW_TITLE` 覆盖。
+本版默认监听 **49655**（安装版为 49654，旧版 BiliNotes 为 49653），窗口标题以 `NoteScribe` 开头。因此它可以和旧版 BiliNotes 同时打开，两个应用不会把对方的窗口当成自己的；端口可用 `BILINOTES_PORT` 覆盖，窗口标题前缀可用 `BILINOTES_WINDOW_TITLE` 覆盖。
 
 匿名下载受平台权限、地区、网络和平台接口变化影响。无法取得内容时，可在高级选项提供自己的字幕文本。程序不绕过付费、私密内容或其他访问权限。
 
@@ -104,7 +107,7 @@ output/{UP昵称}_{UID}/INDEX.md
 ```
 
 - 标题清洗：去掉 Windows 非法字符 `\ / : * ? " < > |`，压缩空白，最长 60 字；日期取 B站 发布时间（本地时区）。
-- 目录位置：源码版为项目 `output/`；安装版为 `%APPDATA%/BiliNotes/output/`（与 `data/` 同级，因为安装目录只读）。可用 `BILINOTES_OUTPUT` 覆盖。
+- 目录位置：源码版为项目 `output/`；安装版为 `%APPDATA%/NoteScribe/output/`（与 `data/` 同级，因为安装目录只读）。可用 `BILINOTES_OUTPUT` 覆盖。
 - `INDEX.md` 每完成一条就刷新，汇总日期、标题（链接到对应 md）、时长、播放、状态；末尾列出未完成项及原因。
 - 任务记录：`data/batch/{UID}.json`；提取缓存：`data/batch-work/{uuid}/`（成功后只保留 `note.json` 与 `transcript.txt`）。
 - 已 `done` 的 BV 号默认跳过，再点「开始批量生成」只补未完成的。
@@ -151,6 +154,36 @@ output/github/{owner}_{repo}/INDEX.md
 - `data/repo-notes.json` 记录历史（标题、路径、快照规模、提交号）；`data/repo-work/{uuid}/` 保留 `snapshot.md` 与 `note.json`，便于回看与排查。
 - 笔记里的关键结论都要求标注来源文件（`（依据：src/server.cjs）`），没有依据的内容会写"快照未包含"，避免模型编造。
 
+## 网页文章笔记
+
+界面左侧「网页文章」（`/web`）：输入技术博客或文档链接，生成带溯源的学习笔记（例如 JavaGuide 这类长文）。
+
+1. 粘贴 URL（`https://` 可省略），点「生成文章笔记」。
+2. 进度 4 步：抓取网页 → 抽取正文 → 生成笔记 → 保存。
+3. 生成后可预览、导出 Markdown / PDF / Word；同一站点累积成 `INDEX.md`。
+
+### 抽取规则
+
+- 正文容器优先 `<article>` → `<main>` → 含 `article/post/content/markdown` 的容器 → `<body>`。
+- 去掉导航、侧栏、页脚、评论、作者/字数条、目录、面包屑；保留标题层级、段落、列表、引用、表格、代码块（带语言标记）与行内样式。
+- 按 `Content-Type` 或 `<meta charset>` 解码（GBK 等也能读）；HTML 实体统一解码。
+- 正文上限 16 万字符；不足 400 字符判定为登录墙 / 纯前端渲染并直接报错，不生成空笔记。
+
+### 安全与边界
+
+- 只抓 `http(s)`；拒绝本机与内网地址（`localhost`、`127.`、`10.`、`192.168.`、`172.16-31`、`169.254`）。
+- 单次只取一个页面，不爬站内链接、不执行页面脚本。
+- 需要登录、验证码或纯 JS 渲染的页面抓不到正文（会明确报错）。
+
+### 输出
+
+```
+output/web/{域名}/{日期}_{标题}.md
+output/web/{域名}/INDEX.md
+```
+
+`data/web-notes.json` 记历史；`data/web-work/{uuid}/` 留 `article.md`（抽取后的正文）、`page.json`（元数据）与 `note.json`，方便排查"这篇为什么没抽全"。
+
 ## 隐私与数据流
 
 源码仓库仅包含程序源码、测试、说明和构建脚本。Release 安装包另含公开运行组件，不包含账号登录状态、API Key、历史笔记、转录、视频或个人截图。
@@ -160,7 +193,7 @@ output/github/{owner}_{repo}/INDEX.md
 - 生成笔记会将选定来源的转录文本、视频信息和抽帧发送给所选模型服务。
 - 选择 DeepSeek 云端转录时，会把分段音频发送给 DeepSeek；本地 Whisper 转录不上传音频。
 - Codex CLI 自行管理其标准登录状态；本项目不复制该登录文件到仓库。
-- 安装版笔记和转录保存在本机 `%APPDATA%/BiliNotes/data/`，源码版保存在项目 `data/`。成功后默认清理临时视频和图像；失败任务保留缓存供排查。
+- 安装版笔记和转录保存在本机 `%APPDATA%/NoteScribe/data/`，源码版保存在项目 `data/`。成功后默认清理临时视频和图像；失败任务保留缓存供排查。
 - 批量生成的 Cookie 只在勾选「保存到本机」时写入 `data/bili-config.json`，否则只留在内存；Cookie 不写进笔记、不进提示词、不回传前端。
 - 批量笔记写在项目 `output/` 目录（可用 `BILINOTES_OUTPUT` 改路径），不属于 `data/` 缓存。
 - 没有遥测或分析上报端点。下载工具、模型及依赖时，会连接对应供应方。
@@ -171,18 +204,21 @@ output/github/{owner}_{repo}/INDEX.md
 
 ```powershell
 npm ci
-npm test                                   # 全部测试（93 项）
+npm test                                   # 全部测试（104 项）
 npm run test:batch                         # 只跑 Wbi / 队列 / 存储 / Markdown
 npm run test:repo                          # 只跑 GitHub 地址解析 / 快照 / 提示词 / SoCLaaS 入口
+npm run test:web                           # 只跑 HTML 抽取 / 网页提示词 / 服务层
 npm run check:privacy
 node scripts/check-bili.cjs 946974         # 线上自检：Wbi 签名、Cookie、投稿分页
 npm run test:e2e                           # 端到端：临时服务 + 真实模型生成 2 条视频笔记
 npm run test:repo:e2e                      # 端到端：真实仓库 → 快照 → 项目笔记
+npm run test:web:e2e                       # 端到端：真实文章 → 抽取 → 文章笔记
 node scripts/smoke-repo-ui.cjs              # /repo 页面冒烟（Playwright + 截图）
+node scripts/smoke-web-ui.cjs               # /web 页面冒烟
 npm start
 ```
 
-`test:e2e` / `test:repo:e2e` 都在临时目录里跑，不会污染项目的 `data/` 与 `output/`。仓库端到端可用 `E2E_PROVIDER=soclaas` 走学校网关（需要 `SOCLAAS_API_KEY`），默认走本机 Codex；目标仓库用 `node scripts/e2e-repo.cjs owner/repo` 指定。
+`test:e2e` / `test:repo:e2e` / `test:web:e2e` 都在临时目录里跑，不会污染项目的 `data/` 与 `output/`。三个端到端都支持 `E2E_PROVIDER=soclaas` 走学校网关（需要 `SOCLAAS_API_KEY`），默认走本机 Codex。
 
 工具默认从项目 `tools/` 和系统 PATH 查找。可用 `FFMPEG_PATH` 指定 FFmpeg 文件或目录，用 `CODEX_CLI_ENTRY` 指定 Codex CLI 的 JavaScript 入口。
 
