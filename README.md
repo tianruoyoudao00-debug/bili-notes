@@ -23,7 +23,7 @@
 
 ### Windows 安装包（推荐）
 
-1. 在 [GitHub Releases](https://github.com/tianruoyoudao00-debug/bili-notes/releases/latest) 下载 `NoteScribe-Setup-版本号-Windows-x64.exe`，按提示安装。
+1. 在 [GitHub Releases](https://github.com/tianruoyoudao00-debug/note-scribe/releases/latest) 下载 `NoteScribe-Setup-版本号-Windows-x64.exe`，按提示安装。
 2. 选择 **Codex → 登录 Codex**，在浏览器登录自己的 Codex / ChatGPT 账号；或选择 **DeepSeek** 并填写自己的 API Key。
 3. 输入 BV 号或视频链接，点击生成。
 
