@@ -7,6 +7,8 @@
 ## 功能
 
 - 自动识别 B站、b23.tv、YouTube、youtu.be 和 Shorts 单个视频链接。
+- 支持英文视频：优先取视频原语言字幕（yt-dlp `info.language`），没有时 Whisper 按原语言识别；笔记按所选语言书写并保留英文术语原词。
+- 每篇笔记最后自动追加「关键概念拆解」章节（3–6 个 definition 面板：术语 + 含义 + 在视频里的作用），仍走原有 schema 与 Markdown/PDF 渲染，格式不变。
 - 读取字幕；无字幕时可使用本地 Whisper 或 DeepSeek 语音转录。
 - 使用本机已登录的 Codex CLI、DeepSeek API，或学校 SoCLaaS 网关。
 - 支持中文、英文、中英双语，以及详略、字号、字体和排版设置。
